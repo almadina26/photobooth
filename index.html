@@ -92,7 +92,8 @@ video.mir{transform:scaleX(-1)}
 .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .acts button{min-width:150px;min-height:60px;font-weight:500}
 /* share */
-#share{align-items:center}
+#share{align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#share .tiles{flex:none;padding-bottom:8px}
 .tiles{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;width:min(980px,100%);align-content:center}
 .tile{min-height:180px;border-radius:22px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:500}
 .tile svg{width:52px;height:52px;color:var(--acc)}
@@ -130,10 +131,12 @@ video.mir{transform:scaleX(-1)}
 .note{background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:14px;margin:4px 0 12px}
 #start .histb{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:80px;background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:99px;min-height:44px;padding:6px 16px;font-size:16px}
 #hist .top{justify-content:space-between}.hseg{display:flex;background:var(--panel2);border-radius:99px;padding:4px;gap:4px}.hseg button{background:none;color:var(--mute);min-height:42px;border-radius:99px;padding:6px 18px}.hseg button.sel{background:var(--ink,#fff);color:#111;font-weight:600}
-.hlist{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-content:start;padding:4px 2px 20px}
-.hs{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:start;min-height:0;color:inherit}
-.hth{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.hth img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#000}
-.hmeta{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}.hmeta b{color:inherit;font-weight:500}
+.hlist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:4px 2px 20px;width:min(900px,100%);margin:0 auto}
+.hs{flex:none;display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;text-align:start;height:auto;color:inherit;width:100%}
+.hth{flex:none;display:flex;gap:4px}.hth img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#000;display:block}
+.hmeta{flex:1;display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--mute)}.hmeta b{color:#fff;font-weight:600;font-size:20px}
+.hgo{flex:none;color:var(--acc);font-size:15px;font-weight:500}
+@media(max-width:560px){.hth img{width:52px;height:52px}.hth img:nth-child(n+3){display:none}.hmeta b{font-size:18px}.hgo{display:none}#hist .top{flex-wrap:wrap}.hseg button{padding:6px 12px}}
 .hempty{grid-column:1/-1;text-align:center;color:var(--mute);padding:60px 20px}
 .qbadge{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-start:16px;background:var(--acc);color:#fff;font-weight:700;border-radius:99px;min-height:44px;padding:8px 18px;box-shadow:0 6px 20px #0006}
 .job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#0f0f12;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
@@ -142,6 +145,7 @@ video.mir{transform:scaleX(-1)}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#000e;padding:12px 22px;border-radius:99px;z-index:20;display:none;max-width:90vw;text-align:center}
 #printArea{display:none}
 @media(max-width:760px){#printM .card,.two{grid-template-columns:1fr}.acts button{min-width:0;flex:1 1 40%}.tile{min-height:120px}}
+@media(max-width:560px){.tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{min-height:0;padding:16px 8px;font-size:16px;gap:6px;text-align:center}.tile svg{width:36px;height:36px}.tile small{font-size:12px}#share .peek{margin:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{html,body{background:#fff;height:auto;overflow:visible}body>*:not(#printArea){display:none!important}#printArea{display:block}
   #printArea img{display:block;page-break-after:always;break-after:page}#printArea img:last-child{page-break-after:auto;break-after:auto}}
@@ -312,9 +316,9 @@ video.mir{transform:scaleX(-1)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="js/config.js?v=10"></script>
-<script src="js/core.js?v=10"></script>
-<script src="js/api.js?v=10"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/core.js?v=11"></script>
+<script src="js/api.js?v=11"></script>
 <script>
 {
 const {$, $$, esc, sleep, toast} = Core;
@@ -427,7 +431,7 @@ function drawHist(){const mine=new Set(mySessions()),groups=new Map();
   const list=[...groups.entries()].map(([k,ps])=>({k,ps:ps.sort((a,b)=>a.created_at<b.created_at?-1:1)})).sort((a,b)=>a.ps[0].created_at<b.ps[0].created_at?1:-1);
   const n=Api.outbox.pending;$('#hInfo').textContent=(list.length?`${list.length} סשנים · ${list.reduce((a,x)=>a+x.ps.length,0)} תמונות`:'')+(n?` · ${n} עוד עולות לענן ויופיעו אחר כך`:'');
   $('#hList').innerHTML=list.length?list.map(({k,ps})=>`<button class="hs" data-k="${k}"><div class="hth">${ps.slice(0,4).map(p=>`<img loading="lazy" src="${esc(Api.publicUrl(p.edited_path||p.framed_path))}" alt="">`).join('')}</div>
-    <div class="hmeta"><b>${new Date(ps[0].created_at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}</b><span>${ps.length>1?ps.length+' תמונות':'תמונה אחת'}${hTab==='all'?' · '+esc(ps[0].source==='guest'?(ps[0].guest_name||'אורח'):STN[ps[0].station]||''):''}</span></div></button>`).join('')
+    <div class="hmeta"><b>${new Date(ps[0].created_at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}</b><span>${ps.length>1?ps.length+' תמונות':'תמונה אחת'}${ps[0].source==='guest'?' · '+esc(ps[0].guest_name||'אורח'):hTab==='all'&&STN[ps[0].station]?' · '+STN[ps[0].station]:''}</span><span style="font-size:13px">${new Date(ps[0].created_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})}</span></div><span class="hgo">פתיחה ←</span></button>`).join('')
     :`<div class="hempty">${hTab==='me'?'עוד לא צולמו תמונות בעמדה הזו באירוע הזה.':'עוד אין תמונות באירוע.'}</div>`}
 $('#hTabs').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;hTab=b.dataset.h;$$('#hTabs button').forEach(x=>x.classList.toggle('sel',x===b));drawHist()};
 $('#hRe').onclick=loadHist;$('#hBack').onclick=()=>show('start');
