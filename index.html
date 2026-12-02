@@ -124,6 +124,10 @@ video.mir{transform:scaleX(-1)}
 .sec{display:none}.sec.on{display:block}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:14px;margin:4px 0 12px}
+.qbadge{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-start:16px;background:var(--acc);color:#fff;font-weight:700;border-radius:99px;min-height:44px;padding:8px 18px;box-shadow:0 6px 20px #0006}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#0f0f12;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.job .ph{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.job .ph img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.job.done{opacity:.5}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#000e;padding:12px 22px;border-radius:99px;z-index:20;display:none;max-width:90vw;text-align:center}
 #printArea{display:none}
 @media(max-width:760px){#printM .card,.two{grid-template-columns:1fr}.acts button{min-width:0;flex:1 1 40%}.tile{min-height:120px}}
@@ -150,6 +154,12 @@ video.mir{transform:scaleX(-1)}
   <div class="fld">סיסמה<input id="lgPass" type="password" dir="ltr" autocomplete="current-password" required></div>
   <div class="row"><button class="pri" type="submit">כניסה</button></div></form>
   <p class="mute" id="lgErr"></p></div></section>
+<section id="station" class="screen center">
+  <h2 style="margin:0">איזו עמדה זו?</h2><p class="mute" id="stEv" style="margin:0"></p>
+  <div class="picks" style="max-width:700px">
+    <button class="pick" data-st="main"><b>🖨 עמדה עם מדפסת</b><span>עמדה קבועה. מדפיסה במקום וגם את מה שנשלח מעמדות אחרות.</span></button>
+    <button class="pick" data-st="mobile"><b>📱 עמדה ניידת</b><span>מסתובבים בין האורחים, מצלמים במצלמה האחורית ושולחים להדפסה בעמדה הראשית.</span></button>
+  </div></section>
 <section id="pick" class="screen center">
   <h2 style="margin:0">איזה אירוע היום?</h2>
   <div class="picks" id="picks"></div>
@@ -164,6 +174,7 @@ video.mir{transform:scaleX(-1)}
   <button class="big" id="goShoot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="4"/><path d="M4 7h3l2-3h6l2 3h3v13H4z"/></svg>הצטלמו!</button>
   <button class="album" id="goAlbum">בחירה מהאלבום</button>
   <div class="sync" id="sync"></div>
+  <button class="qbadge" id="qBadge" style="display:none"></button>
 </section>
 
 <!-- 2 CAMERA -->
@@ -196,6 +207,7 @@ video.mir{transform:scaleX(-1)}
     <button class="tile" id="tAir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>AirDrop / שליחה<small>ישר לטלפון שלכם</small></button>
     <button class="tile" id="tQr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg>סריקת QR<small>סורקים ומורידים</small></button>
     <button class="tile" id="tLater"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>שלחו לי אחר כך<small>שם וטלפון</small></button>
+    <button class="tile" id="tQueue" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/><path d="M18 2v4M16 4h4"/></svg>שמירה להדפסה<small>אוספים בעמדת ההדפסה</small></button>
     <button class="tile" id="tPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>הדפסה<small>בוחרים תבנית וכמות</small></button>
   </div>
 </section>
@@ -221,6 +233,20 @@ video.mir{transform:scaleX(-1)}
   <div><img id="pPrev" alt="תצוגה מקדימה של הדף"><p class="mute" id="pPages"></p></div>
 </div></div>
 
+<div class="modal" id="jobM"><div class="card" style="text-align:start">
+  <h2>שמירה להדפסה</h2><p class="mute" id="jobInfo"></p>
+  <div class="fld">תבנית</div><div class="chips" id="jTpl"></div>
+  <div class="fld">כמה עותקים?</div><div class="step"><button id="jMinus">−</button><b id="jNum">1</b><button id="jPlus">+</button></div>
+  <div class="fld">שם (כדי שיהיה קל למצוא בעמדת ההדפסה)<input id="jName" class="big-in" autocomplete="off"></div>
+  <div class="row" style="justify-content:flex-start"><button class="pri" id="jGo">שליחה להדפסה</button><button data-close>ביטול</button></div>
+</div></div>
+
+<div class="modal" id="queueM"><div class="card" style="width:min(900px,100%);text-align:start">
+  <div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">תור הדפסה</h2><button id="qRefresh">רענון</button><button data-close>סגירה</button></div>
+  <p class="mute" style="margin:4px 0 12px">תמונות שנשלחו מהעמדה הניידת. לוחצים "הדפסה", ובסיום הן מסומנות כהודפסו.</p>
+  <div id="qList"></div>
+</div></div>
+
 <div class="modal" id="pinM"><div class="card"><h2>קוד מפעיל</h2>
   <input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:32px;text-align:center;letter-spacing:.4em;width:220px;background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:10px">
   <div class="row"><button class="pri" id="pinOk">כניסה</button><button data-close>ביטול</button></div></div></div>
@@ -229,7 +255,8 @@ video.mir{transform:scaleX(-1)}
   <div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">הגדרות העמדה</h2><button class="pri" id="sSave">שמירה</button><button data-close>סגירה</button></div>
   <div class="tabs" id="sTabs"><button data-t="ev" class="sel">אירוע</button><button data-t="cam">מצלמה</button><button data-t="pr">מדפסת</button><button data-t="gen">כללי</button></div>
   <div class="sec on" data-s="ev">
-    <p style="margin:0 0 4px;font-size:20px" id="sEvName"></p><p class="mute" id="sSync" style="margin:0 0 12px"></p>
+    <p style="margin:0 0 4px;font-size:20px" id="sEvName"></p>
+    <div class="fld" style="max-width:320px">סוג העמדה<select id="sStation"><option value="main">עמדה עם מדפסת</option><option value="mobile">עמדה ניידת</option></select></div><p class="mute" id="sSync" style="margin:0 0 12px"></p>
     <div class="row" style="justify-content:flex-start;margin:0 0 12px"><button id="sSyncNow">להעלות עכשיו</button><button id="sRefresh">רענון העיצוב מהענן</button><button id="sSwitch">החלפת אירוע</button></div>
     <div class="note">העיצוב של האירוע (כיתוב, פריים, פילטרים, תבניות) נערך בממשק הניהול, ומתעדכן כאן בלחיצה על "רענון העיצוב".</div>
     <div class="row" style="justify-content:flex-start"><a href="admin.html" class="mute">פתיחת ממשק הניהול</a><button class="ghost" id="sLogout">התנתקות</button></div>
@@ -267,7 +294,7 @@ video.mir{transform:scaleX(-1)}
 {
 const {$, $$, esc, sleep, toast} = Core;
 /* הגדרות מכשיר (נשמרות באייפד הזה) */
-const DEV_DEF={cam:'',mirror:true,print:false,paper:'4x6',margin:0,max:3,pin:'',idle:90};
+const DEV_DEF={cam:'',mirror:true,print:false,paper:'4x6',margin:0,max:3,pin:'',idle:90,station:''};
 let D;try{D={...DEV_DEF,...JSON.parse(localStorage.getItem('booth.device')||'{}')}}catch(e){D={...DEV_DEF}}
 const saveD=()=>{try{localStorage.setItem('booth.device',JSON.stringify(D))}catch(e){}};
 let EV=null,S=Core.eventSettings(null),overlay=null,WS=null;
@@ -285,22 +312,29 @@ function closeAll(){$$('.modal').forEach(m=>m.classList.remove('on'))}
 $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('on'));
 
 /* ---------- התחברות ובחירת אירוע ---------- */
+// קישור/QR מממשק הניהול: index.html?e=<event>&st=main|mobile
+const URLP=new URLSearchParams(location.search),pE=URLP.get('e'),pSt=URLP.get('st');
+if(pSt==='main'||pSt==='mobile')setStation(pSt,true);
+function setStation(st,silent){const was=D.station;D.station=st;if(st==='mobile'&&was!=='mobile'){D.mirror=false}if(st==='main'&&was==='mobile'){D.mirror=true}saveD();if(!silent){startCam()}}
 async function boot(){
   if(!Api.configured){show('setup');return}
   if(!(await Api.session())){show('login');return}
   try{WS=await Api.ensureWs()}catch(e){/* offline: נשתמש במזהה שנשמר */}
-  if(EV){await useEvent(EV,true);show('start');refreshEvent(true);return}
+  if(pE&&(!EV||EV.id!==pE)){try{const e=await Api.event(pE);history.replaceState(null,'',location.pathname);await pickEvent(e);return}catch(err){toast('האירוע מהקישור לא נמצא')}}
+  if(pE)history.replaceState(null,'',location.pathname);
+  if(EV){await useEvent(EV,true);show(D.station?'start':'station');refreshEvent(true);return}
   await showPicker();
 }
+async function pickEvent(e){if(e.status==='upcoming'){try{await Api.saveEvent({id:e.id,status:'live'});e.status='live'}catch(err){}}
+  await useEvent(e);if(D.station&&pSt){show('start')}else{$('#stEv').textContent=e.title;show('station')}}
+$('#station').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;setStation(b.dataset.st);applyEvent();show('start')};
 $('#loginF').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';
   try{await Api.signIn($('#lgEmail').value.trim(),$('#lgPass').value);boot()}catch(err){$('#lgErr').textContent='הכניסה נכשלה: '+err.message}};
 async function showPicker(){show('pick');const box=$('#picks');box.innerHTML='<div class="spin"></div>';
   try{const evs=(await Api.events()).filter(e=>e.status!=='archived'&&e.status!=='done');
     box.innerHTML=evs.length?evs.map(e=>`<button class="pick${e.status==='live'?' live':''}" data-id="${esc(e.id)}"><b>${esc(e.title)}</b><span>${esc(Core.fmtDate(e.event_date))}${e.location?' · '+esc(e.location):''}</span>${e.status==='live'?'<span>פעיל עכשיו</span>':''}</button>`).join('')
       :'<p class="mute">אין אירועים פתוחים. יוצרים אירוע בממשק הניהול ולוחצים רענון.</p>';
-    box.onclick=async ev=>{const b=ev.target.closest('.pick');if(!b)return;const e=evs.find(x=>x.id===b.dataset.id);
-      if(e.status==='upcoming'){try{await Api.saveEvent({id:e.id,status:'live'});e.status='live'}catch(err){}}
-      await useEvent(e);show('start')};
+    box.onclick=async ev=>{const b=ev.target.closest('.pick');if(!b)return;await pickEvent(evs.find(x=>x.id===b.dataset.id))};
   }catch(err){box.innerHTML='';const p=document.createElement('p');p.className='mute';p.textContent='לא הצלחתי לטעון אירועים ('+err.message+').';box.append(p)}}
 $('#pickRefresh').onclick=showPicker;
 async function useEvent(e,quiet){EV=e;S=Core.eventSettings(e);WS=e.workspace_id||WS;
@@ -313,7 +347,7 @@ async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.
   if(/rows|not found/i.test(err.message)&&navigator.onLine){if(!session){EV=null;localStorage.removeItem('booth.event');toast('האירוע נמחק');showPicker()}return}
   if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
 function applyEvent(){$('#evTitle').textContent=S.title||EV?.title||'';$('#evSub').textContent=S.sub||'';$('#goAlbum').style.display=S.album?'':'none';
-  $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print?'':'none';$('#tLater').style.display=S.later?'':'none';
+  $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print&&D.station!=='mobile'?'':'none';$('#tQueue').style.display=D.station==='mobile'?'':'none';pollQueue();$('#tLater').style.display=S.later?'':'none';
   Core.loadFont(S.font);buildFilterThumbs()}
 
 /* ---------- סנכרון ---------- */
@@ -326,7 +360,7 @@ window.addEventListener('offline',()=>Api.outbox.emit());
 const vid=$('#vid');let stream=null;
 async function startCam(){
   try{stream&&stream.getTracks().forEach(t=>t.stop());const v={width:{ideal:1920},height:{ideal:1080}};
-    if(D.cam)v.deviceId={exact:D.cam};else v.facingMode='user';
+    if(D.cam)v.deviceId={exact:D.cam};else v.facingMode=D.station==='mobile'?'environment':'user';
     stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});vid.srcObject=stream;
   }catch(e){if(D.cam){D.cam='';return startCam()}stream=null}
   vid.classList.toggle('mir',D.mirror)}
@@ -339,7 +373,7 @@ let session=null,shots=[],sel=new Set(),lastBatch=[],viewId=null,burstN=1,busy=f
 const P=id=>shots.find(p=>p.id===id);
 async function render(p){const src=p.filter&&p.filter!=='original'?Core.applyFx(p.raw,Core.presetAdj(p.filter)):p.raw;
   const blob=await Core.toBlob(Core.frameIt(src,S,overlay));if(p.url)URL.revokeObjectURL(p.url);p.framed=blob;p.url=URL.createObjectURL(blob)}
-function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height},p.original,p.framed)}
+function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height,station:D.station||'main'},p.original,p.framed)}
 async function addShot(src,source){const raw=Core.shrink(src);const p={id:Core.uuid(),raw,source,filter:S.filters.includes(defFilter)?defFilter:'original',original:await Core.toBlob(raw,.9)};
   await render(p);shots.push(p);queue(p);return p.id}
 let defFilter='original';
@@ -448,17 +482,56 @@ async function printPages(pages,n){const pa=$('#printArea');pa.innerHTML='';cons
 $('#doPrint').onclick=async()=>{const list=chosen().filter(p=>pSel.has(p.id));if(!list.length)return;$('#doPrint').disabled=true;
   await Core.loadFont(S.font);const pages=await buildPages(pT,list);closeAll();log('print',{pages:pages.length*copies,tpl:pT,copies});await printPages(pages,copies);$('#doPrint').disabled=false};
 
+/* ---------- שמירה להדפסה (עמדה ניידת) ---------- */
+let jT='single',jC=1;
+$('#tQueue').onclick=()=>{const av=S.tpls.length?S.tpls:['single'];if(!av.includes(jT))jT=av[0];jC=1;
+  $('#jobInfo').textContent=`${chosen().length} תמונות ייכנסו לתור ההדפסה.`;$('#jName').value='';
+  $('#jTpl').innerHTML=av.map(k=>`<button class="chip${k===jT?' sel':''}" data-k="${k}">${Core.TPLS[k].name}</button>`).join('');$('#jNum').textContent=jC;open('jobM')};
+$('#jTpl').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;jT=b.dataset.k;$$('#jTpl .chip').forEach(x=>x.classList.toggle('sel',x===b))};
+$('#jMinus').onclick=()=>{jC=Math.max(1,jC-1);$('#jNum').textContent=jC};$('#jPlus').onclick=()=>{jC=Math.min(D.max,jC+1);$('#jNum').textContent=jC};
+$('#jGo').onclick=async()=>{const ids=chosen().map(p=>p.id);if(!ids.length)return;
+  await Api.outbox.addPrintJob({id:Core.uuid(),workspace_id:WS,event_id:EV.id,photo_ids:ids,tpl:jT,copies:jC,guest_name:$('#jName').value.trim()||null,station:D.station||'mobile'});
+  log('queue',{n:ids.length,tpl:jT,copies:jC});closeAll();toast('נשלח להדפסה! אפשר לאסוף בעמדת ההדפסה')};
+
+/* ---------- תור הדפסה (עמדה עם מדפסת) ---------- */
+let qJobs=[],qT;
+async function pollQueue(){clearTimeout(qT);if(!EV||!D.print||D.station==='mobile'){$('#qBadge').style.display='none';return}
+  try{if(navigator.onLine){qJobs=await Api.printJobs(EV.id,'queued')}}catch(e){}
+  const n=qJobs.length;$('#qBadge').style.display=n?'':'none';$('#qBadge').textContent=`🖨 ${n} ממתינים להדפסה`;
+  if($('#queueM').classList.contains('on'))renderQueue();qT=setTimeout(pollQueue,15000)}
+$('#qBadge').onclick=()=>{if(D.pin){$('#pinIn').value='';pinNext=()=>{open('queueM');renderQueue()};open('pinM');setTimeout(()=>$('#pinIn').focus(),60)}else{open('queueM');renderQueue()}};
+$('#qRefresh').onclick=pollQueue;
+let qPhotos={};
+async function renderQueue(){const box=$('#qList');if(!qJobs.length){box.innerHTML='<p class="mute">אין כרגע מה להדפיס.</p>';return}
+  const need=[...new Set(qJobs.flatMap(j=>j.photo_ids))].filter(id=>!qPhotos[id]);
+  if(need.length){try{(await Api.photosByIds(need)).forEach(p=>qPhotos[p.id]=p)}catch(e){}}
+  box.innerHTML=qJobs.map(j=>`<div class="job" data-id="${esc(j.id)}"><div><b>${esc(j.guest_name||'ללא שם')}</b> <span class="mute">· ${new Date(j.created_at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · ${esc(Core.TPLS[j.tpl]?.name||j.tpl)} · ${j.copies} עותקים</span>
+    <div class="ph">${j.photo_ids.map(id=>qPhotos[id]?`<img src="${esc(Api.publicUrl(qPhotos[id].edited_path||qPhotos[id].framed_path))}" alt="">`:'<span class="mute">עוד עולה…</span>').join('')}</div></div>
+    <div class="row" style="margin:0"><button class="pri" data-a="print">הדפסה</button><button data-a="cancel">ביטול</button></div></div>`).join('')}
+$('#qList').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const j=qJobs.find(x=>x.id===b.closest('.job').dataset.id);if(!j)return;
+  if(b.dataset.a==='cancel'){if(!confirmTwice('qc'+j.id,'לחצו שוב כדי לבטל את ההדפסה'))return;await Api.updatePrintJob(j.id,{status:'cancelled'}).catch(()=>{});return pollQueue()}
+  b.disabled=true;b.textContent='מכין…';
+  try{const ps=j.photo_ids.map(id=>qPhotos[id]).filter(Boolean);if(!ps.length)throw new Error('התמונות עוד לא עלו');await Core.loadFont(S.font);
+    const n=Core.TPLS[j.tpl]?.n||1,pages=[];
+    if(j.tpl==='single'||n===1){for(const p of ps)pages.push(Core.drawPage('single',[await Core.loadImg(Api.publicUrl(p.edited_path||p.framed_path))],S,D.paper,D.margin))}
+    else{const imgs=[];for(const p of ps){let im;try{im=Core.shrink(await Core.loadImg(await Api.originalUrl(p.original_path)));if(p.filter&&p.filter!=='original')im=Core.applyFx(im,Core.presetAdj(p.filter))}catch(err){im=await Core.loadImg(Api.publicUrl(p.edited_path||p.framed_path))}imgs.push(im)}
+      for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);pages.push(Core.drawPage(j.tpl,g,S,D.paper,D.margin))}}
+    await Api.updatePrintJob(j.id,{status:'printed',printed_at:new Date().toISOString()});log('print',{pages:pages.length*j.copies,tpl:j.tpl,copies:j.copies,from:'queue'});
+    closeAll();await printPages(pages,j.copies);pollQueue()}
+  catch(err){toast('לא הצלחתי להדפיס: '+err.message);b.disabled=false;b.textContent='הדפסה'}};
+
 /* ---------- הגדרות מפעיל ---------- */
-$('#setBtn').onclick=()=>{if(D.pin){$('#pinIn').value='';open('pinM');setTimeout(()=>$('#pinIn').focus(),60)}else openSettings()};
-$('#pinOk').onclick=()=>{if($('#pinIn').value===D.pin){closeAll();openSettings()}else{toast('קוד שגוי');$('#pinIn').value=''}};
+$('#setBtn').onclick=()=>{pinNext=null;if(D.pin){$('#pinIn').value='';open('pinM');setTimeout(()=>$('#pinIn').focus(),60)}else openSettings()};
+let pinNext=null;
+$('#pinOk').onclick=()=>{if($('#pinIn').value===D.pin){closeAll();const f=pinNext||openSettings;pinNext=null;f()}else{toast('קוד שגוי');$('#pinIn').value=''}};
 $('#pinIn').onkeydown=e=>{if(e.key==='Enter')$('#pinOk').click()};
 $('#sPaper').innerHTML=Object.entries(Core.PAPERS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#sTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#sTabs button').forEach(x=>x.classList.toggle('sel',x===b));$$('#settings .sec').forEach(s=>s.classList.toggle('on',s.dataset.s===b.dataset.t))};
-const FIELDS={cam:'sCam',paper:'sPaper',margin:'sMargin',max:'sMax',pin:'sPin',idle:'sIdle'},CBX={mirror:'sMirror',print:'sPrint'},NUM=['margin','max','idle'];
+const FIELDS={station:'sStation',cam:'sCam',paper:'sPaper',margin:'sMargin',max:'sMax',pin:'sPin',idle:'sIdle'},CBX={mirror:'sMirror',print:'sPrint'},NUM=['margin','max','idle'];
 async function openSettings(){await listCams();Object.entries(FIELDS).forEach(([k,id])=>$('#'+id).value=D[k]);Object.entries(CBX).forEach(([k,id])=>$('#'+id).checked=D[k]);
   $('#sEvName').textContent=EV?`${EV.title} · ${Core.fmtDate(EV.event_date)}`:'';Api.outbox.emit();open('settings')}
 function readD(){const o={};Object.entries(FIELDS).forEach(([k,id])=>{const v=$('#'+id).value;o[k]=NUM.includes(k)?+v:v.trim()});Object.entries(CBX).forEach(([k,id])=>o[k]=$('#'+id).checked);return o}
-$('#sSave').onclick=()=>{const o=readD(),camCh=o.cam!==D.cam||o.mirror!==D.mirror;Object.assign(D,o);saveD();applyEvent();if(camCh)startCam();closeAll();toast('נשמר')};
+$('#sSave').onclick=()=>{const o=readD(),camCh=o.cam!==D.cam||o.mirror!==D.mirror||o.station!==D.station;if(o.station!==D.station&&o.station==='mobile'&&o.mirror===D.mirror)o.mirror=false;Object.assign(D,o);saveD();applyEvent();if(camCh)startCam();closeAll();toast('נשמר')};
 $('#camRefresh').onclick=async()=>{if(!stream)await startCam();listCams()};
 $('#sSyncNow').onclick=()=>{Api.outbox.flush();toast('מנסה להעלות…')};
 $('#sRefresh').onclick=()=>refreshEvent(false);

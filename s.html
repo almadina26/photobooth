@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מסך האירוע</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@500;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b0b0d;color:#f4f2ef;font:18px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;cursor:none}
+.stage{position:fixed;inset:0}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}
+.slide.on{opacity:1}
+.slide .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.35)}
+.slide img{position:absolute;inset:4vh 4vw;width:calc(100% - 8vw);height:calc(100% - 8vh);object-fit:contain;filter:drop-shadow(0 20px 60px #000c)}
+.slide.on img{animation:kb 9s ease-out both}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1)}}
+.name{position:absolute;bottom:5vh;left:0;right:0;text-align:center;font-size:clamp(20px,2.4vw,34px);text-shadow:0 2px 20px #000}
+.corner{position:fixed;bottom:3vh;inset-inline-end:3vw;display:flex;align-items:center;gap:16px;background:#000a;padding:14px 18px;border-radius:20px;backdrop-filter:blur(10px)}
+.corner img{width:clamp(90px,9vw,150px);background:#fff;padding:8px;border-radius:12px;image-rendering:pixelated;display:block}
+.corner b{display:block;font-size:clamp(18px,1.8vw,28px)}.corner span{color:#cfcdd4;font-size:clamp(14px,1.2vw,18px)}
+.title{position:fixed;top:3vh;inset-inline-start:3vw;font:400 clamp(26px,3vw,46px)/1 "Suez One",serif;background:#000a;padding:12px 22px;border-radius:16px;backdrop-filter:blur(10px)}
+.new{position:fixed;top:3vh;inset-inline-end:3vw;background:#e5404f;color:#fff;font-weight:700;padding:8px 18px;border-radius:99px;opacity:0;transition:opacity .4s}
+.new.on{opacity:1}
+.empty{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#a09ea8;font-size:clamp(20px,2.4vw,32px);padding:5vw}
+@media(prefers-reduced-motion:reduce){.slide{transition:none}.slide.on img{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<div class="title" id="title"></div>
+<div class="new" id="new">✨ חדש</div>
+<div class="corner" id="corner" style="display:none"><img id="qr" alt="QR"><div><b>יש לכם תמונות?</b><span>סרקו והעלו למסך</span></div></div>
+<div class="empty" id="empty">טוען…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+const {$, esc} = Core;
+const slug = new URLSearchParams(location.search).get('e');
+let list = [], seen = new Set(), queue = [], idx = 0, cfg = { interval: 7, source: 'all', qr: true }, first = true, timer = null;
+document.addEventListener('click', () => { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (() => { })).call(d); });
+async function load() {
+  let d = null; try { d = await Api.gallery(slug); } catch (e) { }
+  if (!d) { if (first) $('#empty').textContent = 'הגלריה של האירוע סגורה או שהקישור לא תקין.'; return; }
+  cfg = { ...cfg, ...(d.event.screen || {}) };
+  $('#title').textContent = d.event.caption || d.event.title; if (d.event.font) $('#title').style.fontFamily = `"${d.event.font}",serif`;
+  if (d.event.uploads && cfg.qr !== false) { const q = qrcode(0, 'M'); q.addData(Core.galleryUrl('').replace('g.html', 'u.html') + '?e=' + encodeURIComponent(slug)); q.make(); $('#qr').src = q.createDataURL(6, 1); $('#corner').style.display = 'flex'; }
+  else $('#corner').style.display = 'none';
+  const fresh = d.photos.filter(p => cfg.source === 'all' || (cfg.source === 'guest' ? p.src === 'guest' : p.src !== 'guest'));
+  const newOnes = fresh.filter(p => !seen.has(p.id));
+  newOnes.forEach(p => seen.add(p.id));
+  list = fresh.slice().reverse(); // ישן לחדש, הסבב רץ על הכל
+  if (!first && newOnes.length) { queue.push(...newOnes); flashNew(); }
+  $('#empty').style.display = list.length ? 'none' : 'grid'; if (!list.length) $('#empty').textContent = d.event.uploads ? 'עוד אין תמונות. סרקו את הקוד והעלו את הראשונה!' : 'עוד אין תמונות.';
+  if (first && list.length) { first = false; idx = Math.max(0, list.length - 1); next(); } else if (first) first = false;
+}
+function flashNew() { $('#new').classList.add('on'); setTimeout(() => $('#new').classList.remove('on'), 4000); }
+function next() {
+  clearTimeout(timer); if (!list.length) { timer = setTimeout(next, 3000); return; }
+  const p = queue.length ? queue.shift() : list[idx = (idx + 1) % list.length];
+  const url = Api.publicUrl(p.path), img = new Image();
+  img.onload = () => {
+    const s = document.createElement('div'); s.className = 'slide';
+    s.innerHTML = `<div class="bg" style="background-image:url('${esc(url)}')"></div>`; s.append(img);
+    if (p.name) { const n = document.createElement('div'); n.className = 'name'; n.textContent = '📸 ' + p.name; s.append(n); }
+    $('#stage').append(s); requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+    const old = [...$('#stage').children].slice(0, -1); setTimeout(() => old.forEach(o => o.remove()), 1500);
+    timer = setTimeout(next, Math.max(3, +cfg.interval || 7) * 1000);
+  };
+  img.onerror = () => { timer = setTimeout(next, 500); };
+  img.src = url;
+}
+if (!Api.configured || !slug) $('#empty').textContent = 'הקישור לא תקין.';
+else { load(); setInterval(load, 10000); }
+}
+</script>
+</body>
+</html>

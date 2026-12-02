@@ -112,6 +112,14 @@ tr.click{cursor:pointer}tr.click:hover td{background:#faf8f5}
 .sheet figure{margin:0}.sheet img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;display:block;background:#eee}
 .sheet figcaption{font-size:12px;color:var(--mute);text-align:center}.sheet .hid img{opacity:.35}
 .printhead{display:none}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.qrc{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:#fff}
+.qrc img{width:150px;image-rendering:pixelated}.qrgrid.big .qrc img{width:170px}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none}
+nav.side a.qrlink{margin-top:10px;border:1px dashed #ffffff33}
+tr.off td{opacity:.5}.ph .tags span.pend{background:var(--acc)}
+body[data-role=viewer] :is(#newEv,#newEv2,#newC,#evEdit,#evEnd,#evReopen,#dSave,#upl,#pEdit,#pHide,#pDel,#rPurge,#rDel,#rEnd,#rRestore,#stSave,#apAll,#pAp,#pRej,[data-a=wa],[data-a=toggle]){display:none!important}
+body[data-role=editor] :is(#rDel){display:none!important}
 .meter{height:14px;background:#ece8e2;border-radius:99px;overflow:hidden;margin:14px 0 8px}.meter div{height:100%;background:var(--ok);border-radius:99px}
 .meter.warn div{background:#d98a00}.meter.crit div{background:#b3261e}
 .warnbar{background:#fff4e0;border:1px solid #f0c98a;color:#6b4400;border-radius:12px;padding:12px 16px;margin-bottom:18px}.warnbar.crit{background:#fde8e6;border-color:#f1aaa3;color:#8a1c14}
@@ -190,17 +198,39 @@ async function boot() {
   if (!Api.configured) { root.innerHTML = `<div class="login"><div class="card"><h2>צריך לחבר את Supabase</h2><p class="mute">פותחים את <b>js/config.js</b>, מדביקים את ה-Project URL וה-anon key ומעלים מחדש.</p></div></div>`; return; }
   const s = await Api.session(); if (!s) return loginView();
   user = s.user;
-  try { await Api.ensureWs(); } catch (e) { toast('שגיאה: ' + e.message); }
+  try { await Api.ensureWs(); ME = await Api.me(); } catch (e) { toast('שגיאה: ' + e.message); }
+  if (ME && !ME.active) { root.innerHTML = `<div class="login"><div class="card"><h2>החשבון חסום</h2><p class="mute">פנו לבעל הסטודיו.</p><button id="out2">התנתקות</button></div></div>`; $('#out2').onclick = async () => { await Api.signOut(); loginView(); }; return; }
+  ROLE = ME?.role || 'owner'; document.body.dataset.role = ROLE;
+  if (ROLE === 'operator') return operatorView();
   shell(); await reload(); route();
+}
+let ME = null, ROLE = 'owner';
+const canManage = () => ROLE === 'owner' || ROLE === 'admin';
+const canEdit = () => canManage() || ROLE === 'editor';
+const qrUrl = (u, cell = 8) => { const q = qrcode(0, 'M'); q.addData(u); q.make(); return q.createDataURL(cell, 2); };
+const boothUrl = (ev, st) => { const u = new URL('index.html', location.href.replace(/[^/]*$/, '')); if (ev) u.searchParams.set('e', ev.id); if (st) u.searchParams.set('st', st); return u.href; };
+const pageUrl = (page, slug) => new URL(page + '?e=' + encodeURIComponent(slug), location.href.replace(/[^/]*$/, '')).href;
+function operatorView() {
+  const u = boothUrl();
+  root.innerHTML = `<div class="login"><div class="card" style="text-align:center"><h2>החשבון שלך מיועד לעמדת הצילום</h2>
+    <p class="mute">פותחים את העמדה באייפד, או סורקים את הקוד מהמכשיר שישמש כעמדה.</p>
+    <img src="${qrUrl(u)}" alt="QR לעמדה" style="width:200px;image-rendering:pixelated">
+    <div class="row" style="justify-content:center;margin-top:12px"><a class="pri" href="index.html" style="display:inline-flex;align-items:center;padding:10px 18px;border-radius:10px;text-decoration:none">פתיחת העמדה</a><button id="out2">התנתקות</button></div></div></div>`;
+  $('#out2').onclick = async () => { await Api.signOut(); loginView(); };
+}
+function qrOpenModal() {
+  const links = [['עמדת הצילום', boothUrl(), 'סורקים מהאייפד או מהטלפון שישמש כעמדה. בפעם הראשונה נכנסים עם משתמש.'], ['ממשק הניהול', new URL('admin.html', location.href.replace(/[^/]*$/, '')).href, 'לפתוח את הניהול מהטלפון.']];
+  const b = modal(`<h2>פתיחה עם QR</h2><div class="qrgrid">${links.map(([n, u, d]) => `<div class="qrc"><img src="${qrUrl(u, 6)}" alt=""><b>${n}</b><span class="small mute">${d}</span><button data-u="${esc(u)}">העתקת קישור</button></div>`).join('')}</div>
+    <p class="small mute">לעמדה של אירוע מסוים (כבר עם האירוע וסוג העמדה): בדף האירוע ← לשונית "עמדות".</p><div class="row"><button data-close>סגירה</button></div>`);
+  b.onclick = e => { const x = e.target.closest('[data-u]'); if (x) navigator.clipboard.writeText(x.dataset.u).then(() => toast('הקישור הועתק'), () => toast(x.dataset.u)); };
 }
 function loginView(signup) {
   root.innerHTML = `<div class="login"><div class="card"><h1 style="font-family:'Suez One',serif;font-weight:400">ממשק ניהול</h1>
     <p class="mute">${signup ? 'יצירת משתמש חדש לסטודיו' : 'כניסה עם המשתמש של הסטודיו'}</p>
     <form id="lf"><div class="fld">אימייל<input id="le" type="email" dir="ltr" autocomplete="username" required></div>
     <div class="fld">סיסמה<input id="lp" type="password" dir="ltr" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="6" required></div>
-    <div class="row"><button class="pri" type="submit">${signup ? 'יצירת משתמש' : 'כניסה'}</button><button type="button" class="ghost" id="lsw">${signup ? 'יש לי משתמש' : 'משתמש חדש'}</button></div></form>
-    <p class="mute small" id="lerr"></p></div></div>`;
-  $('#lsw').onclick = () => loginView(!signup);
+    <div class="row"><button class="pri" type="submit">כניסה</button></div></form>
+    <p class="mute small" id="lerr"></p><p class="mute small">אין לך משתמש? בעל הסטודיו פותח משתמשים לעובדים בממשק הניהול.</p></div></div>`;
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     try { if (signup) { const r = await Api.signUp($('#le').value.trim(), $('#lp').value); if (!r.session) { $('#lerr').textContent = 'נשלח אימייל לאישור. אחרי האישור נכנסים כאן.'; return; } }
       else await Api.signIn($('#le').value.trim(), $('#lp').value); boot(); }
@@ -208,13 +238,16 @@ function loginView(signup) {
 }
 function shell() {
   root.innerHTML = `<div class="app"><nav class="side"><div class="brand">עמדת צילום</div>
-    <a href="#dash" data-n="dash">▦ <span>סקירה</span></a><a href="#events" data-n="events">◷ <span>אירועים</span></a><a href="#clients" data-n="clients">☺ <span>לקוחות</span></a>
-    <div class="foot"><span>${esc(user?.email || '')}</span><a href="index.html" style="padding:0;color:#cfcdd4">פתיחת העמדה ←</a><button id="out">התנתקות</button></div></nav><main id="main"></main></div>`;
+    <a href="#dash" data-n="dash">▦ <span>סקירה</span></a><a href="#events" data-n="events">◷ <span>אירועים</span></a><a href="#clients" data-n="clients">☺ <span>לקוחות</span></a>${canManage() ? '<a href="#users" data-n="users">⚇ <span>משתמשים</span></a>' : ''}
+    <a href="#" id="qrOpen" class="qrlink">▣ <span>פתיחה עם QR</span></a>
+    <div class="foot"><span>${esc(ME?.display_name || user?.email || '')} · ${ROLES[ROLE]?.[0] || ''}</span><a href="index.html" style="padding:0;color:#cfcdd4">פתיחת העמדה ←</a><button id="out">התנתקות</button></div></nav><main id="main"></main></div>`;
   $('#out').onclick = async () => { await Api.signOut(); loginView(); };
+  $('#qrOpen').onclick = e => { e.preventDefault(); qrOpenModal(); };
 }
 async function reload() {
   try { [clients, events] = await Promise.all([Api.clients(), Api.events()]);
-    stats = Object.fromEntries((await Api.stats()).map(s => [s.event_id, s])); }
+    stats = Object.fromEntries((await Api.stats()).map(s => [s.event_id, s]));
+    try { (await Api.sb.from('photos').select('event_id').eq('pending', true)).data?.forEach(r => { if (stats[r.event_id]) stats[r.event_id].awaiting = (stats[r.event_id].awaiting || 0) + 1; }); } catch (e) { } }
   catch (e) { toast('שגיאה בטעינה: ' + e.message); }
   try { const rows = await Api.storageUsage(); usage = { total: 0, ev: {} };
     rows.forEach(r => { const b = Number(r.bytes) || 0; usage.total += b; const u = usage.ev[r.event_id] = usage.ev[r.event_id] || { photos: 0, originals: 0 }; u[r.bucket] = (u[r.bucket] || 0) + b; }); }
@@ -249,6 +282,7 @@ function route() {
   if (view === 'ev') return eventView(main, id, tab || 'design');
   if (view === 'events') return eventsView(main);
   if (view === 'clients') return clientsView(main);
+  if (view === 'users' && canManage()) return usersView(main);
   return dashView(main);
 }
 
@@ -319,7 +353,7 @@ async function eventView(main, id, tab) {
   main.innerHTML = `<div class="head"><div class="grow"><a href="#events" class="mute small" style="text-decoration:none">→ כל האירועים</a><h1>${esc(EV.title)}</h1>
       <div class="mute">${[fmtDate(EV.event_date), EV.location, clientName(EV.client_id)].filter(Boolean).map(esc).join(' · ')} <span class="pill ${EV.status}">${STATUS[EV.status]}</span></div></div>
     <div class="row noprint"><button id="evEdit">עריכת פרטים</button><button id="evGal">גלריה ו-QR</button>${EV.status === 'done' || EV.status === 'archived' ? '<button id="evReopen">פתיחה מחדש</button>' : '<button class="pri" id="evEnd">סיום אירוע</button>'}</div></div>
-    <div class="tabs noprint">${[['design', 'עיצוב העמדה'], ['photos', 'תמונות'], ['send', 'שליחה'], ['report', 'דוח סיום']].map(([k, n]) => `<a href="#ev/${EV.id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'send' && stats[EV.id]?.pending ? ` (${stats[EV.id].pending})` : ''}</a>`).join('')}</div>
+    <div class="tabs noprint">${[['design', 'עיצוב העמדה'], ['stations', 'עמדות'], ['photos', 'תמונות'], ['send', 'שליחה'], ['report', 'דוח סיום']].map(([k, n]) => `<a href="#ev/${EV.id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'send' && stats[EV.id]?.pending ? ` (${stats[EV.id].pending})` : ''}${k === 'photos' && stats[EV.id]?.awaiting ? ` (${stats[EV.id].awaiting} לאישור)` : ''}</a>`).join('')}</div>
     <div id="tab"></div>`;
   $('#evEdit').onclick = () => eventForm(EV);
   $('#evGal').onclick = () => galleryModal(gUrl);
@@ -328,6 +362,7 @@ async function eventView(main, id, tab) {
   if (tab === 'photos') return photosTab(t);
   if (tab === 'send') return sendTab(t);
   if (tab === 'report' || tab === 'data') return reportTab(t);
+  if (tab === 'stations') return stationsTab(t);
   return designTab(t);
 }
 function galleryModal(url) {
@@ -396,11 +431,15 @@ let phFilter = 'all';
 async function photosTab(t) {
   t.innerHTML = '<div class="empty">טוען תמונות…</div>';
   try { photos = await Api.photos(EV.id); await loadOrigUrls(photos); } catch (e) { t.innerHTML = `<div class="empty">שגיאה: ${esc(e.message)}</div>`; return; }
-  const list = photos.filter(p => phFilter === 'all' || (phFilter === 'edited' ? p.edited_path : phFilter === 'hidden' ? p.hidden : true));
-  t.innerHTML = `<div class="row" style="margin-bottom:14px"><div class="chips" id="phf">${[['all', `הכל (${photos.length})`], ['edited', 'ערוכות'], ['hidden', 'מוסתרות']].map(([k, n]) => `<button class="chip${phFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
+  const awaiting = photos.filter(p => p.pending).length;
+  const list = photos.filter(p => phFilter === 'all' || (phFilter === 'edited' ? p.edited_path : phFilter === 'hidden' ? p.hidden : phFilter === 'pending' ? p.pending : phFilter === 'guest' ? p.source === 'guest' : phFilter.startsWith('st:') ? (p.station || 'main') === phFilter.slice(3) : true));
+  const stations = [...new Set(photos.filter(p => p.source !== 'guest').map(p => p.station || 'main'))];
+  t.innerHTML = `<div class="row" style="margin-bottom:14px"><div class="chips" id="phf">${[['all', `הכל (${photos.length})`], ...(awaiting ? [['pending', `ממתינות לאישור (${awaiting})`]] : []), ...(photos.some(p => p.source === 'guest') ? [['guest', 'מהאורחים']] : []), ...(stations.length > 1 ? stations.map(x => ['st:' + x, STATIONS[x] || x]) : []), ['edited', 'ערוכות'], ['hidden', 'מוסתרות']].map(([k, n]) => `<button class="chip${phFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
     <div style="flex:1"></div><label class="chip" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px">העלאת תמונות<input type="file" id="upl" accept="image/*" multiple hidden></label><button id="zip"${photos.length ? '' : ' disabled'}>הורדת הכל (ZIP)</button></div>
-    ${list.length ? `<div class="grid" id="grid">${list.map(p => `<button class="ph${p.hidden ? ' hid' : ''}" data-id="${p.id}"><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><div class="tags">${p.edited_path ? '<span>ערוך</span>' : ''}${p.hidden ? '<span>מוסתר</span>' : ''}${p.filter && p.filter !== 'original' ? `<span>${esc(Core.PRESETS[p.filter]?.name || p.filter)}</span>` : ''}</div></button>`).join('')}</div>`
+    ${list.length ? `<div class="grid" id="grid">${list.map(p => `<button class="ph${p.hidden ? ' hid' : ''}" data-id="${p.id}"><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><div class="tags">${p.pending ? '<span class="pend">לאישור</span>' : ''}${p.source === 'guest' ? `<span>${esc(p.guest_name || 'אורח')}</span>` : ''}${p.edited_path ? '<span>ערוך</span>' : ''}${p.hidden ? '<span>מוסתר</span>' : ''}${p.filter && p.filter !== 'original' ? `<span>${esc(Core.PRESETS[p.filter]?.name || p.filter)}</span>` : ''}</div></button>`).join('')}</div>`
       : `<div class="card empty">${photos.length ? 'אין תמונות בסינון הזה.' : 'עוד אין תמונות. הן יופיעו כאן ברגע שהעמדה מעלה אותן.'}</div>`}`;
+  if (phFilter === 'pending' && awaiting) t.querySelector('#grid')?.insertAdjacentHTML('beforebegin', `<div class="row" style="margin-bottom:12px"><button class="pri" id="apAll">לאשר את כל ${awaiting}</button><span class="mute small">אחרי אישור הן מופיעות במסך ובגלריה.</span></div>`);
+  $('#apAll') && ($('#apAll').onclick = async () => { busy(true, 'מאשר…'); try { for (const p of photos.filter(x => x.pending)) await Api.updatePhoto(p.id, { pending: false }); } catch (e) { toast(e.message); } busy(false); await reload(); photosTab(t); });
   $('#phf').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { phFilter = b.dataset.f; photosTab(t); } };
   $('#grid') && ($('#grid').onclick = e => { const b = e.target.closest('.ph'); if (b) photoModal(photos.find(p => p.id === b.dataset.id), t); });
   $('#zip').onclick = () => zipAll(list);
@@ -421,9 +460,11 @@ async function zipAll(list, originals) {
 }
 function photoModal(p, t) {
   const b = $('#pBody'); $('#photoM').classList.add('on');
-  b.innerHTML = `<img src="${esc(imgUrl(p))}" alt=""><div class="row"><button class="pri" id="pEdit">עריכה</button><button id="pHide">${p.hidden ? 'להציג בגלריה' : 'להסתיר מהגלריה'}</button><button id="pDl">הורדה</button><button id="pOrig">הורדת המקור</button><button id="pLink">קישור לאורח</button><div style="flex:1"></div><button class="ghost danger" id="pDel">מחיקה</button><button data-close>סגירה</button></div>
-    <p class="mute small">${new Date(p.created_at).toLocaleString('he-IL')} · ${{ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלתה מהמחשב' }[p.source] || ''}</p>`;
-  b.querySelector('#pEdit').onclick = () => { if (!p.original_path) return toast('המקור נמחק בפינוי מקום, אז אי אפשר לערוך את התמונה הזו'); closeM(); openEditor(p, t); };
+  b.innerHTML = `<img src="${esc(imgUrl(p))}" alt="">${p.pending ? '<div class="row" style="margin-bottom:10px"><button class="pri" id="pAp">אישור (להציג במסך ובגלריה)</button><button class="danger" id="pRej">דחייה ומחיקה</button></div>' : ''}<div class="row"><button class="pri" id="pEdit">עריכה</button><button id="pHide">${p.hidden ? 'להציג בגלריה' : 'להסתיר מהגלריה'}</button><button id="pDl">הורדה</button><button id="pOrig">הורדת המקור</button><button id="pLink">קישור לאורח</button><div style="flex:1"></div><button class="ghost danger" id="pDel">מחיקה</button><button data-close>סגירה</button></div>
+    <p class="mute small">${new Date(p.created_at).toLocaleString('he-IL')} · ${{ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלתה מהמחשב', guest: 'הועלתה על ידי ' + esc(p.guest_name || 'אורח') }[p.source] || ''}${p.station && p.source !== 'guest' ? ' · ' + (STATIONS[p.station] || p.station) : ''}</p>`;
+  b.querySelector('#pAp') && (b.querySelector('#pAp').onclick = async () => { try { await Api.updatePhoto(p.id, { pending: false }); closeM(); await reload(); photosTab(t); } catch (e) { toast(e.message); } });
+  b.querySelector('#pRej') && (b.querySelector('#pRej').onclick = async () => { if (!twice('rej' + p.id, 'לחצו שוב כדי למחוק')) return; try { await Api.deletePhoto(p); closeM(); await reload(); photosTab(t); } catch (e) { toast(e.message); } });
+  b.querySelector('#pEdit').onclick = () => { if (!p.original_path && p.source !== 'guest') return toast('המקור נמחק בפינוי מקום, אז אי אפשר לערוך את התמונה הזו'); closeM(); openEditor(p, t); };
   b.querySelector('#pHide').onclick = async () => { try { Object.assign(p, await Api.updatePhoto(p.id, { hidden: !p.hidden })); closeM(); photosTab(t); } catch (e) { toast(e.message); } };
   b.querySelector('#pDl').onclick = async () => dl(await (await fetch(imgUrl(p))).blob(), p.id.slice(0, 8) + '.jpg');
   b.querySelector('#pOrig').onclick = async () => { if (!p.original_path) return toast('המקור נמחק בפינוי מקום'); try { dl(await (await fetch(await Api.originalUrl(p.original_path))).blob(), p.id.slice(0, 8) + '-original.jpg'); } catch (e) { toast('שגיאה: ' + e.message); } };
@@ -439,7 +480,7 @@ const SL = [['אור', [['exposure', 'חשיפה', -100, 100], ['contrast', 'נ�
 let E = null;
 async function openEditor(p, t) {
   busy(true, 'טוען את המקור…');
-  try { const full = Core.shrink(await Core.loadImg(await Api.originalUrl(p.original_path)), 2400);
+  try { const full = Core.shrink(await Core.loadImg(p.original_path ? await Api.originalUrl(p.original_path) : Api.publicUrl(p.framed_path)), 2400);
     const es = p.edit_settings || { preset: p.filter || 'original', adj: Core.presetAdj(p.filter || 'original'), geo: {} };
     E = { p, t, full, work: Core.shrink(full, 1300), preset: es.preset, adj: { ...Core.ADJ, ...es.adj }, geo: { aspect: 'orig', rot: 0, flip: false, zoom: 1, ...es.geo }, before: false };
   } catch (e) { busy(false); toast('לא הצלחתי לטעון את המקור: ' + e.message); return; }
@@ -471,7 +512,7 @@ $('#eReset').onclick = () => { E.preset = 'original'; E.adj = { ...Core.ADJ }; E
 const renderFull = () => Core.applyFx(Core.geometry(E.full, E.geo), E.adj);
 $('#eDlRaw').onclick = async () => { busy(true, 'מכין…'); dl(await Core.toBlob(renderFull(), .95), E.p.id.slice(0, 8) + '-edited.jpg'); busy(false); };
 $('#eSave').onclick = async () => { busy(true, 'שומר את הגרסה הערוכה…');
-  try { await Core.loadFont(S.font); const blob = await Core.toBlob(Core.frameIt(renderFull(), S, overlay));
+  try { await Core.loadFont(S.font); const blob = await Core.toBlob(E.p.source === 'guest' ? renderFull() : Core.frameIt(renderFull(), S, overlay));
     const isOrig = E.preset === 'original' && C_isPlain(E.geo) && Core.isIdentity(E.adj);
     const row = isOrig ? await Api.resetEdit(E.p) : await Api.saveEdit(E.p, blob, { preset: E.preset, adj: E.adj, geo: E.geo });
     Object.assign(E.p, row); const t = E.t; $('#editor').classList.remove('on'); E = null; busy(false); toast(isOrig ? 'חזר למקור' : 'נשמר. המקור לא השתנה'); photosTab(t);
@@ -521,7 +562,8 @@ async function reportTab(t) {
   const count = (arr, key) => Object.entries(arr.reduce((m, x) => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
   const filters = count(photos, p => Core.PRESETS[p.filter || 'original']?.name || p.filter);
   const tpls = Object.entries(prints.reduce((m, a) => { const k = Core.TPLS[a.meta?.tpl]?.name || 'אחר'; m[k] = m[k] || [0, 0]; m[k][0]++; m[k][1] += +a.meta?.pages || 0; return m; }, {}));
-  const sources = count(photos, p => ({ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלו מהמחשב' }[p.source]));
+  const sources = count(photos, p => ({ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלו מהמחשב', guest: 'העלו האורחים' }[p.source]));
+  const byStation = count(photos, p => p.source === 'guest' ? 'העלאות אורחים' : (STATIONS[p.station || 'main'] || p.station));
   const kpi = (v, l) => `<div class="kpi"><b>${Number(v).toLocaleString('he-IL')}</b><span>${l}</span></div>`;
   const mini = (title, rows, cols) => `<div class="card"><h3 style="margin:0 0 8px">${title}</h3>${rows.length ? `<table><thead><tr>${cols.map((c, i) => `<th${i ? ' class="n"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="mute">אין נתונים.</p>'}</div>`;
   t.innerHTML = `<div class="report">
@@ -531,7 +573,7 @@ async function reportTab(t) {
     <div class="kpis">${kpi(photos.length, 'תמונות')}${kpi(sessions, 'קבוצות שהצטלמו')}${kpi(pages, `דפים הודפסו (${prints.length} הדפסות)`)}${kpi(of('qr').length, 'סריקות QR בעמדה')}
       ${kpi(of('share').length, 'שיתופי AirDrop')}${kpi(requests.length, `ביקשו שליחה (${sent} נשלחו, ${pend} ממתינים)`)}${kpi(of('gallery_view').length + of('photo_view').length, 'צפיות בגלריה')}${kpi(of('download').length, 'הורדות מהגלריה')}</div>
     <div class="card" style="margin-bottom:14px"><h3 style="margin:0">צילומים לפי שעה</h3>${hours.length ? `<div class="bars">${hours.map(h => `<div style="height:${(byH[h] || 0) / maxH * 100}%"><span>${byH[h] || ''}</span></div>`).join('')}</div><div class="bars-x">${hours.map(h => `<span>${String(h).padStart(2, '0')}:00</span>`).join('')}</div>` : '<p class="mute">אין צילומים.</p>'}</div>
-    <div class="tri">${mini('פילטרים שנבחרו', filters, ['פילטר', 'תמונות'])}${mini('הדפסות לפי תבנית', tpls.map(([k, v]) => [k, v[0], v[1]]), ['תבנית', 'הדפסות', 'דפים'])}${mini('מקור התמונות', sources, ['מקור', 'תמונות'])}</div>
+    <div class="tri">${mini('פילטרים שנבחרו', filters, ['פילטר', 'תמונות'])}${mini('הדפסות לפי תבנית', tpls.map(([k, v]) => [k, v[0], v[1]]), ['תבנית', 'הדפסות', 'דפים'])}${mini('מקור התמונות', sources, ['מקור', 'תמונות'])}${mini('לפי עמדה', byStation, ['עמדה', 'תמונות'])}</div>
     <div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">האנשים שהשאירו פרטים (${requests.length})</h3>${requests.length ? `<table class="stack"><thead><tr><th>שם</th><th>טלפון</th><th class="n">תמונות</th><th>שעה</th><th>מצב</th></tr></thead><tbody>${requests.map(r => `<tr><td data-l="שם"><b>${esc(r.name)}</b></td><td data-l="טלפון" dir="ltr" style="text-align:end">${esc(r.phone)}</td><td class="n" data-l="תמונות">${r.photo_ids.length}</td><td data-l="שעה">${hm(r.created_at)}</td><td data-l="מצב"><span class="pill ${r.status === 'sent' ? 'done' : 'live'}">${r.status === 'sent' ? 'נשלח' : 'ממתין'}</span></td></tr>`).join('')}</tbody></table>` : '<p class="mute">אף אחד לא השאיר פרטים.</p>'}</div>
     <div class="card noprint danger-zone" style="margin-bottom:14px"><h3 style="margin:0 0 8px">אחסון ומחיקה</h3>
       <p style="margin:0 0 12px">האירוע תופס <b>${usage ? mb(evBytes(EV.id)) : '?'}</b>${usage?.ev[EV.id] ? ` (מקורות ${mb(usage.ev[EV.id].originals || 0)}, בפריים ${mb(usage.ev[EV.id].photos || 0)})` : ''}.${S.originals_purged ? ' המקורות נמחקו.' : ''}${S.framed_purged ? ' <b>נשארו רק המקורות</b>, ולכן הגלריה והקישורים של האורחים ריקים.' : ''}</p>
@@ -628,6 +670,96 @@ function endEvent() {
   b.querySelector('#endOk').onclick = async () => { try { EV = await Api.saveEvent({ id: EV.id, status: 'done' }); await reload(); closeM(); toast('האירוע הסתיים'); location.hash = `ev/${EV.id}/report`; route(); } catch (e) { toast('שגיאה: ' + e.message); } };
 }
 async function reopenEvent() { try { EV = await Api.saveEvent({ id: EV.id, status: 'live' }); await reload(); toast('האירוע נפתח מחדש'); route(); } catch (e) { toast('שגיאה: ' + e.message); } }
+
+/* ================= עמדות ================= */
+const STATIONS = { main: 'עמדה עם מדפסת', mobile: 'עמדה ניידת', guest: 'העלאות אורחים' };
+async function stationsTab(t) {
+  const sc = { interval: 7, source: 'all', qr: true, ...(S.screen || {}) };
+  const cards = [
+    ['main', '🖨 עמדה עם מדפסת', boothUrl(EV, 'main'), 'סורקים מהאייפד שליד המדפסת. נפתח ישר על האירוע הזה. היא גם מדפיסה את מה שנשלח מהעמדה הניידת.'],
+    ['mobile', '📱 עמדה ניידת', boothUrl(EV, 'mobile'), 'סורקים מטלפון או אייפד שמסתובבים איתו בין האורחים. מצלם במצלמה האחורית ושולח לתור ההדפסה.'],
+    ['upload', '⇪ העלאות של האורחים', pageUrl('u.html', EV.slug), 'הקוד שמניחים על השולחנות. האורחים מעלים תמונות מהטלפון בלי להתחבר.'],
+    ['screen', '▭ מסך תצוגה', pageUrl('s.html', EV.slug), 'פותחים על מחשב שמחובר למסך או טלוויזיה. מציג את התמונות בסבב, וחדשות קופצות ראשונות.'],
+  ];
+  t.innerHTML = `<div class="qrgrid big">${cards.map(([k, n, u, d]) => `<div class="qrc" data-k="${k}"><img src="${qrUrl(u, 6)}" alt=""><b>${n}</b><span class="small mute">${d}</span>
+      <div class="row" style="justify-content:center"><button data-copy="${esc(u)}">העתקת קישור</button><a href="${esc(u)}" target="_blank" rel="noopener" class="btnlink">פתיחה</a>${k === 'upload' ? '<button data-card>כרטיס לשולחן</button>' : ''}</div></div>`).join('')}</div>
+    <div class="split" style="margin-top:18px"><div class="card"><h3 style="margin:0 0 10px">העלאות של אורחים</h3>
+      <label class="cb" style="margin-bottom:10px"><input type="checkbox" id="gU"${S.guest_uploads ? ' checked' : ''}> לאפשר לאורחים להעלות תמונות</label>
+      <label class="cb" style="margin-bottom:10px"><input type="checkbox" id="gM"${S.moderate ? ' checked' : ''}> לאשר כל תמונה לפני שהיא מופיעה (בלשונית "תמונות")</label>
+      ${!EV.gallery_public ? '<p class="alert small">שימו לב: הגלריה של האירוע סגורה, ולכן גם המסך לא יציג תמונות. פותחים אותה ב"גלריה ו-QR".</p>' : ''}
+      <h3 style="margin:16px 0 10px">מסך תצוגה</h3>
+      <div class="two"><div class="fld">כל תמונה מוצגת<select id="sI">${[4, 7, 10, 15].map(n => `<option value="${n}"${sc.interval == n ? ' selected' : ''}>${n} שניות</option>`).join('')}</select></div>
+      <div class="fld">מה מציגים<select id="sSrc"><option value="all"${sc.source === 'all' ? ' selected' : ''}>הכל</option><option value="guest"${sc.source === 'guest' ? ' selected' : ''}>רק מה שהאורחים העלו</option><option value="booth"${sc.source === 'booth' ? ' selected' : ''}>רק מהעמדות</option></select></div></div>
+      <label class="cb" style="margin-bottom:14px"><input type="checkbox" id="sQ"${sc.qr !== false ? ' checked' : ''}> להציג על המסך QR להעלאת תמונות</label>
+      <button class="pri" id="stSave">שמירה</button></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">תור הדפסה</h3><button id="pqR">רענון</button></div><div id="pq" class="small" style="margin-top:10px">טוען…</div></div></div>`;
+  t.onclick = async e => {
+    const c = e.target.closest('[data-copy]'); if (c) return navigator.clipboard.writeText(c.dataset.copy).then(() => toast('הקישור הועתק'), () => toast(c.dataset.copy));
+    if (e.target.closest('[data-card]')) return tableCard(pageUrl('u.html', EV.slug));
+  };
+  $('#stSave').onclick = async () => { const settings = { ...S, guest_uploads: $('#gU').checked, moderate: $('#gM').checked, screen: { interval: +$('#sI').value, source: $('#sSrc').value, qr: $('#sQ').checked } };
+    try { EV = await Api.saveEvent({ id: EV.id, settings }); S = Core.eventSettings(EV); await reload(); toast('נשמר'); stationsTab(t); } catch (err) { toast('שגיאה: ' + err.message); } };
+  const loadQ = async () => { const box = $('#pq'); if (!box) return;
+    try { const jobs = await Api.printJobs(EV.id); const q = jobs.filter(j => j.status === 'queued');
+      box.innerHTML = jobs.length ? `<p style="margin:0 0 8px">${q.length} ממתינים · ${jobs.filter(j => j.status === 'printed').length} הודפסו</p><table><tbody>${jobs.slice().reverse().slice(0, 30).map(j => `<tr><td>${esc(j.guest_name || 'ללא שם')}</td><td class="n">${j.photo_ids.length} תמונות · ${j.copies}×</td><td class="n">${new Date(j.created_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</td><td class="n"><span class="pill ${j.status === 'queued' ? 'live' : j.status === 'printed' ? 'done' : 'archived'}">${{ queued: 'ממתין', printed: 'הודפס', cancelled: 'בוטל' }[j.status]}</span></td></tr>`).join('')}</tbody></table>`
+        : '<p class="mute" style="margin:0">אין עדיין הדפסות מהעמדה הניידת.</p>'; }
+    catch (err) { box.textContent = 'שגיאה: ' + err.message; } };
+  $('#pqR').onclick = loadQ; loadQ();
+}
+async function tableCard(u) {
+  const [cv, c] = Core.mk(1200, 1700, '#ffffff'); const im = new Image(); im.src = qrUrl(u, 20); await im.decode(); await Core.loadFont(S.font);
+  c.fillStyle = S.fc === '#ffffff' ? '#f6f2ec' : S.fc; c.fillRect(0, 0, 1200, 1700); c.fillStyle = '#fff'; c.fillRect(150, 420, 900, 900);
+  c.imageSmoothingEnabled = false; c.drawImage(im, 190, 460, 820, 820);
+  Core.caption(c, { ...S, sub: '' }, 600, 200, 1000, 120, S.ink);
+  c.fillStyle = S.ink; c.textAlign = 'center'; c.direction = 'rtl'; c.font = '500 64px Rubik'; c.fillText('צילמתם? שתפו אותנו!', 600, 330);
+  c.font = '400 46px Rubik'; c.fillText('סרקו את הקוד והעלו את התמונות שלכם', 600, 1420); c.fillText('הן יופיעו על המסך באירוע', 600, 1490);
+  dl(await Core.toBlob(cv, .95), 'כרטיס-העלאה.jpg');
+}
+
+/* ================= משתמשים ================= */
+const ROLES = { owner: ['בעלים', 'הכל, כולל ניהול משתמשים'], admin: ['מנהל', 'הכל, כולל ניהול משתמשים (בלי למנות בעלים)'], editor: ['עורך', 'אירועים, לקוחות, תמונות, שליחה ודוחות'],
+  operator: ['מפעיל עמדה', 'רק עמדת הצילום, בלי ממשק הניהול'], viewer: ['צופה', 'רואה הכל, לא משנה כלום'] };
+const genPass = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(10)); return [...r].map(x => a[x % a.length]).join(''); };
+async function usersView(main) {
+  main.innerHTML = `<div class="head"><div class="grow"><h1>משתמשים</h1><div class="mute">העובדים שלך ומה כל אחד יכול לעשות. רק דרך כאן אפשר לפתוח משתמש חדש.</div></div><button class="pri" id="newU">הוספת עובד</button></div>
+    <div class="card" id="ulist"><div class="empty">טוען…</div></div>
+    <div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">התפקידים</h3><table><tbody>${Object.entries(ROLES).map(([k, [n, d]]) => `<tr><td><b>${n}</b></td><td class="mute">${d}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#newU').onclick = () => userForm();
+  let list = [];
+  try { list = (await Api.members('list')).members; } catch (e) { $('#ulist').innerHTML = `<div class="empty">לא הצלחתי לטעון: ${esc(e.message)}</div>`; return; }
+  const canTouch = m => !m.me && (ROLE === 'owner' || m.role !== 'owner');
+  $('#ulist').innerHTML = `<table class="stack"><thead><tr><th>שם</th><th>אימייל</th><th>תפקיד</th><th>כניסה אחרונה</th><th>מצב</th><th></th></tr></thead><tbody>${list.map(m => `<tr data-id="${esc(m.user_id)}"${m.active ? '' : ' class="off"'}>
+    <td data-l="שם"><b>${esc(m.display_name || '')}</b>${m.me ? ' <span class="pill">את/ה</span>' : ''}</td><td data-l="אימייל" dir="ltr" style="text-align:end">${esc(m.email || '')}</td>
+    <td data-l="תפקיד">${canTouch(m) ? `<select data-role style="width:auto">${Object.entries(ROLES).filter(([k]) => ROLE === 'owner' || k !== 'owner').map(([k, [n]]) => `<option value="${k}"${m.role === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : esc(ROLES[m.role]?.[0] || m.role)}</td>
+    <td data-l="כניסה אחרונה" class="small mute">${m.last_sign_in_at ? new Date(m.last_sign_in_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : 'עוד לא נכנס'}</td>
+    <td data-l="מצב"><span class="pill ${m.active ? 'done' : 'archived'}">${m.active ? 'פעיל' : 'חסום'}</span></td>
+    <td>${canTouch(m) ? `<div class="row"><button data-a="pass">סיסמה חדשה</button><button data-a="active">${m.active ? 'חסימה' : 'שחרור חסימה'}</button><button class="ghost danger" data-a="remove">הסרה</button></div>` : ''}</td></tr>`).join('')}</tbody></table>`;
+  const act = async (fn, okMsg) => { busy(true, 'שומר…'); try { await fn(); toast(okMsg); } catch (e) { toast('שגיאה: ' + e.message); } busy(false); usersView(main); };
+  $('#ulist').onchange = e => { const sel = e.target.closest('[data-role]'); if (!sel) return; const id = sel.closest('tr').dataset.id; act(() => Api.members('update', { user_id: id, role: sel.value }), 'התפקיד עודכן'); };
+  $('#ulist').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const m = list.find(x => x.user_id === b.closest('tr').dataset.id);
+    if (b.dataset.a === 'active') act(() => Api.members('update', { user_id: m.user_id, active: !m.active }), m.active ? 'המשתמש נחסם ולא יוכל להיכנס' : 'החסימה שוחררה');
+    if (b.dataset.a === 'remove') { if (!twice('rm' + m.user_id, 'לחצו שוב כדי להסיר את המשתמש לגמרי')) return; act(() => Api.members('remove', { user_id: m.user_id }), 'המשתמש הוסר'); }
+    if (b.dataset.a === 'pass') passForm(m); };
+}
+function userForm() {
+  const pw = genPass();
+  const b = modal(`<h2>הוספת עובד</h2><form id="uf">
+    <div class="fld">שם<input id="uN" required></div><div class="fld">אימייל (שם המשתמש לכניסה)<input id="uE" type="email" dir="ltr" required></div>
+    <div class="fld">תפקיד<select id="uR">${Object.entries(ROLES).filter(([k]) => ROLE === 'owner' || k !== 'owner').map(([k, [n, d]]) => `<option value="${k}"${k === 'operator' ? ' selected' : ''}>${n}: ${d}</option>`).join('')}</select></div>
+    <div class="fld">סיסמה ראשונה<div class="row"><input id="uP" dir="ltr" value="${pw}" minlength="8" required style="flex:1;font-family:monospace"><button type="button" id="uG">חדשה</button><button type="button" id="uC">העתקה</button></div><span class="small">מעבירים לעובד יחד עם האימייל. אפשר להחליף אותה בכל רגע.</span></div>
+    <div class="row"><button class="pri" type="submit">הוספה</button><button type="button" data-close>ביטול</button></div></form>`);
+  b.querySelector('#uG').onclick = () => b.querySelector('#uP').value = genPass();
+  b.querySelector('#uC').onclick = () => navigator.clipboard.writeText(`כניסה: ${b.querySelector('#uE').value}\nסיסמה: ${b.querySelector('#uP').value}\n${new URL('admin.html', location.href.replace(/[^/]*$/, '')).href}`).then(() => toast('הפרטים הועתקו'));
+  b.querySelector('#uf').onsubmit = async e => { e.preventDefault(); busy(true, 'יוצר משתמש…');
+    try { await Api.members('create', { name: $('#uN').value.trim(), email: $('#uE').value.trim(), role: $('#uR').value, password: $('#uP').value }); closeM(); toast('העובד נוסף'); route(); }
+    catch (err) { toast('שגיאה: ' + err.message); } busy(false); };
+}
+function passForm(m) {
+  const b = modal(`<h2>סיסמה חדשה ל${esc(m.display_name || m.email)}</h2><div class="fld">סיסמה<div class="row"><input id="pP" dir="ltr" value="${genPass()}" minlength="8" style="flex:1;font-family:monospace"><button type="button" id="pC">העתקה</button></div></div>
+    <div class="row"><button class="pri" id="pS">שמירה</button><button data-close>ביטול</button></div>`);
+  b.querySelector('#pC').onclick = () => navigator.clipboard.writeText(b.querySelector('#pP').value).then(() => toast('הועתק'));
+  b.querySelector('#pS').onclick = async () => { busy(true, 'שומר…'); try { await Api.members('password', { user_id: m.user_id, password: b.querySelector('#pP').value }); closeM(); toast('הסיסמה הוחלפה'); } catch (e) { toast('שגיאה: ' + e.message); } busy(false); };
+}
 
 /* ================= לקוחות ================= */
 let cq = '';
