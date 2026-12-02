@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="עמדת צילום">
+<title>עמדת צילום</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@500;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0f12;--panel:#1b1b21;--panel2:#2a2a33;--line:#33333d;--ink:#f4f2ef;--mute:#a09ea8;--acc:#ff4f5e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;background:var(--panel2);transition:transform .12s}
+button:active{transform:scale(.96)}button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff;font-weight:700}
+.ghost{background:none;color:var(--mute)}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.top{display:flex;align-items:center;gap:12px;min-height:52px}
+.top h2{flex:1;margin:0;text-align:center;font-size:22px;font-weight:500}
+.icon{width:52px;padding:0;background:transparent;color:var(--mute);font-size:26px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:15px;color:var(--mute);text-align:start}
+.fld input:not([type=checkbox]),.fld select{background:#0f0f12;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-height:48px;width:100%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.cb{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.mute{color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.card{background:var(--panel);border-radius:22px;padding:24px;width:min(560px,100%);max-height:100%;overflow:auto;text-align:center}
+.card h2{margin:0 0 10px;font-size:24px}
+/* setup / login / pick */
+.center{align-items:center;justify-content:center}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;width:min(900px,100%);overflow:auto;padding:4px}
+.pick{background:var(--panel);border-radius:18px;padding:18px;text-align:start;display:flex;flex-direction:column;gap:4px;min-height:110px;border:2px solid transparent}
+.pick b{font-size:20px}.pick span{color:var(--mute);font-size:14px}
+.pick.live{border-color:var(--acc)}
+/* live camera */
+#live{position:fixed;inset:0;background:#000;display:none}
+#live.on{display:block}
+video{width:100%;height:100%;object-fit:cover}
+video.mir{transform:scaleX(-1)}
+#live.dim video{filter:blur(18px) brightness(.45);transform:scale(1.1)}
+#live.dim video.mir{transform:scale(-1.1,1.1)}
+#live.dim::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#0006,#000c)}
+/* start */
+#start{align-items:center;justify-content:center;text-align:center}
+#start .gear{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:16px}
+.ev{font:400 clamp(34px,6vw,72px)/1.05 'Suez One',serif;margin:0;text-wrap:balance;text-shadow:0 4px 30px #0009}
+.evsub{color:#ddd;margin:6px 0 34px;font-size:clamp(17px,2vw,22px)}
+.big{width:min(340px,70vw);aspect-ratio:1;border-radius:50%;font:700 clamp(30px,4.5vw,46px)/1.1 Rubik;background:var(--acc);color:#fff;box-shadow:0 0 0 10px #ff4f5e44,0 0 0 22px #ff4f5e1f,0 20px 60px #000a;animation:pulse 2.4s ease-in-out infinite;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.big svg{width:30%;height:auto}
+@keyframes pulse{50%{box-shadow:0 0 0 16px #ff4f5e33,0 0 0 34px #ff4f5e14,0 20px 60px #000a}}
+.album{margin-top:34px;background:#ffffff1f;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px 26px}
+.sync{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));inset-inline-start:16px;font-size:13px;color:#fff9;background:#0007;border-radius:99px;padding:5px 12px}
+.sync.warn{color:#ffd0d4}
+/* camera */
+#cam{justify-content:space-between}
+.mode{display:flex;background:#000a;border-radius:99px;padding:4px;align-self:center}
+.mode button{border-radius:99px;min-height:44px;background:none;padding:6px 20px}
+.mode button.sel{background:var(--ink);color:#111;font-weight:700}
+.camfoot{display:flex;align-items:center;justify-content:center}
+.shutter{width:100px;height:100px;border-radius:50%;background:var(--acc);border:6px solid #fff;box-shadow:0 8px 30px #0008}
+.count{position:fixed;inset:0;display:grid;place-items:center;font:700 min(42vw,340px)/1 Rubik;color:#fff;text-shadow:0 8px 40px #0008;pointer-events:none;z-index:5}
+.count.pop{animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.5);opacity:0}30%{opacity:1}to{transform:scale(.9);opacity:.9}}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+.flash.go{animation:fl .5s ease-out}@keyframes fl{from{opacity:1}to{opacity:0}}
+.badge{align-self:center;background:#000b;padding:6px 16px;border-radius:99px;font-weight:500;visibility:hidden}
+.nocam{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--mute);z-index:1}
+/* result */
+.view{flex:1;position:relative;min-height:0}
+.view img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 20px 60px #000c}
+.view img.in{animation:rise .45s ease-out}
+@keyframes rise{from{transform:translateY(16px) scale(.97);opacity:0}}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px;justify-content:safe center}
+.flt{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;padding:0;min-height:0;font-size:13px;color:var(--mute)}
+.flt canvas{width:64px;height:64px;border-radius:12px;border:3px solid transparent;display:block;object-fit:cover}
+.flt.sel{color:var(--ink);font-weight:500}.flt.sel canvas{border-color:var(--acc)}
+.allf{font-size:13px;min-height:36px;padding:4px 12px;align-self:center;background:none;color:var(--mute);text-decoration:underline}
+.tray{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;justify-content:safe center}
+.th{position:relative;flex:none;width:88px;height:88px;border-radius:12px;overflow:hidden;background:#000;padding:0;border:3px solid transparent}
+.th.cur{border-color:var(--ink)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .ck{position:absolute;top:4px;inset-inline-start:4px;width:30px;height:30px;border-radius:50%;background:#0009;border:2px solid #fff;display:grid;place-items:center;font-size:16px;color:#fff}
+.th.sel .ck{background:var(--acc);border-color:var(--acc)}
+.th.sel .ck::after{content:'✓';font-weight:700}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.acts button{min-width:150px;min-height:60px;font-weight:500}
+/* share */
+#share{align-items:center}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;width:min(980px,100%);align-content:center}
+.tile{min-height:180px;border-radius:22px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:500}
+.tile svg{width:52px;height:52px;color:var(--acc)}
+.tile small{color:var(--mute);font-size:14px;font-weight:400}
+.peek{display:flex;gap:8px;justify-content:center}
+.peek img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+/* modals */
+.modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.qr{background:#fff;padding:14px;border-radius:14px;display:inline-block;margin:10px 0}
+.qr img{width:min(300px,64vw);image-rendering:pixelated;display:block}
+.spin{width:40px;height:40px;border:4px solid var(--panel2);border-top-color:var(--acc);border-radius:50%;margin:20px auto;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.big-in{font-size:22px!important;min-height:58px!important}
+#printM .card{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;text-align:start}
+.pickp{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:14px}
+.pickp .th{width:auto;height:auto;aspect-ratio:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:2px solid transparent;min-height:52px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.chip small{color:var(--mute);font-size:12px}
+.chip.sel{border-color:var(--acc)}
+.step{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.step button{width:52px;padding:0;font-size:24px}
+.step b{font-size:28px;min-width:2ch;text-align:center}
+#pPrev{width:100%;max-height:52vh;object-fit:contain;background:#000;border-radius:8px;display:block}
+#settings .card{width:min(760px,100%);text-align:start;user-select:text;-webkit-user-select:text}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 16px}
+.tabs button{flex:none;min-height:42px;padding:6px 16px;background:none;color:var(--mute)}
+.tabs button.sel{background:var(--panel2);color:var(--ink)}
+.sec{display:none}.sec.on{display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:14px;margin:4px 0 12px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#000e;padding:12px 22px;border-radius:99px;z-index:20;display:none;max-width:90vw;text-align:center}
+#printArea{display:none}
+@media(max-width:760px){#printM .card,.two{grid-template-columns:1fr}.acts button{min-width:0;flex:1 1 40%}.tile{min-height:120px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{html,body{background:#fff;height:auto;overflow:visible}body>*:not(#printArea){display:none!important}#printArea{display:block}
+  #printArea img{display:block;page-break-after:always;break-after:page}#printArea img:last-child{page-break-after:auto;break-after:auto}}
+</style>
+<style id="pageCss"></style>
+</head>
+<body>
+
+<div id="live"><video id="vid" playsinline autoplay muted></video></div>
+<div class="nocam" id="nocam"><div><p>אין גישה למצלמה.<br>אפשר לצלם עם מצלמת המכשיר במקום:</p><button class="pri" id="sysCamBtn">פתיחת המצלמה</button></div></div>
+<input type="file" id="sysCam" accept="image/*" capture="user" hidden>
+<input type="file" id="albumIn" accept="image/*" multiple hidden>
+<div class="count" id="count"></div><div class="flash" id="flash"></div>
+
+<!-- SETUP / LOGIN / PICK -->
+<section id="setup" class="screen center"><div class="card"><h2>צריך לחבר את Supabase</h2>
+  <p class="mute">פותחים את הקובץ <b>js/config.js</b>, מדביקים את ה-Project URL וה-anon key מ-Supabase ומעלים מחדש.</p></div></section>
+<section id="login" class="screen center"><div class="card">
+  <h2>כניסת מפעיל</h2><p class="mute">נכנסים פעם אחת במכשיר, והחיבור נשמר.</p>
+  <form id="loginF"><div class="fld">אימייל<input id="lgEmail" type="email" dir="ltr" autocomplete="username" required></div>
+  <div class="fld">סיסמה<input id="lgPass" type="password" dir="ltr" autocomplete="current-password" required></div>
+  <div class="row"><button class="pri" type="submit">כניסה</button></div></form>
+  <p class="mute" id="lgErr"></p></div></section>
+<section id="pick" class="screen center">
+  <h2 style="margin:0">איזה אירוע היום?</h2>
+  <div class="picks" id="picks"></div>
+  <div class="row" style="margin:0"><button id="pickRefresh">רענון</button><a href="admin.html" class="mute" style="align-self:center">יצירת אירוע בממשק הניהול ←</a></div>
+</section>
+
+<!-- 1 START -->
+<section id="start" class="screen">
+  <button class="icon gear" id="setBtn" aria-label="הגדרות">⚙</button>
+  <h1 class="ev" id="evTitle"></h1>
+  <div class="evsub" id="evSub"></div>
+  <button class="big" id="goShoot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="4"/><path d="M4 7h3l2-3h6l2 3h3v13H4z"/></svg>הצטלמו!</button>
+  <button class="album" id="goAlbum">בחירה מהאלבום</button>
+  <div class="sync" id="sync"></div>
+</section>
+
+<!-- 2 CAMERA -->
+<section id="cam" class="screen">
+  <div class="top"><button class="icon" id="camBack" aria-label="חזרה" style="color:#fff">✕</button><div style="flex:1"></div>
+    <div class="mode" id="mode"><button data-n="1" class="sel">תמונה אחת</button><button data-n="3">3 ברצף</button></div><div style="flex:1"></div><div style="width:52px"></div></div>
+  <div class="badge" id="badge"></div>
+  <div class="camfoot"><button class="shutter" id="shutter" aria-label="צלם"></button></div>
+</section>
+
+<!-- 3 RESULT -->
+<section id="result" class="screen">
+  <div class="top"><button class="ghost" id="endBtn">סיום</button><h2 id="selInfo"></h2><div style="width:80px"></div></div>
+  <div class="view"><img id="viewImg" alt="התמונה בפריים"></div>
+  <div class="filters" id="filters"></div>
+  <button class="allf" id="allF">להחיל את הפילטר על כל התמונות</button>
+  <div class="tray" id="tray"></div>
+  <div class="acts">
+    <button id="retakeBtn">↺ צילום חוזר</button>
+    <button id="moreBtn">＋ הצטלמו עוד</button>
+    <button class="pri" id="toShare">שיתוף</button>
+  </div>
+</section>
+
+<!-- 4 SHARE -->
+<section id="share" class="screen">
+  <div class="top" style="width:100%"><button class="icon" id="shareBack" aria-label="חזרה">→</button><h2 id="shareInfo"></h2><div style="width:52px"></div></div>
+  <div class="peek" id="peek"></div>
+  <div class="tiles">
+    <button class="tile" id="tAir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>AirDrop / שליחה<small>ישר לטלפון שלכם</small></button>
+    <button class="tile" id="tQr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg>סריקת QR<small>סורקים ומורידים</small></button>
+    <button class="tile" id="tLater"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>שלחו לי אחר כך<small>שם וטלפון</small></button>
+    <button class="tile" id="tPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>הדפסה<small>בוחרים תבנית וכמות</small></button>
+  </div>
+</section>
+
+<div class="modal" id="qrM"><div class="card"><h2>סרקו עם המצלמה של הטלפון</h2><div id="qrBody"></div><div class="row"><button class="pri" data-close>סגירה</button></div></div></div>
+
+<div class="modal" id="laterM"><div class="card">
+  <h2>נשלח לכם את התמונות</h2><p class="mute">אחרי האירוע התמונות יישלחו בוואטסאפ למספר שתרשמו.</p>
+  <form id="laterF"><div class="fld">שם<input id="lName" class="big-in" autocomplete="off" required></div>
+  <div class="fld">טלפון<input id="lPhone" class="big-in" type="tel" inputmode="tel" dir="ltr" placeholder="050-0000000" autocomplete="off" required></div>
+  <div class="row"><button class="pri" type="submit">שמירה</button><button type="button" data-close>ביטול</button></div></form>
+</div></div>
+
+<div class="modal" id="printM"><div class="card">
+  <div>
+    <h2>הדפסה</h2>
+    <div class="fld">אילו תמונות?</div><div class="pickp" id="pPick"></div>
+    <div class="fld">תבנית</div><div class="chips" id="pTpl"></div>
+    <div class="fld">כמה עותקים?</div>
+    <div class="step"><button id="cMinus">−</button><b id="cNum">1</b><button id="cPlus">+</button><span class="mute" id="pSum"></span></div>
+    <div class="row" style="justify-content:flex-start"><button class="pri" id="doPrint">הדפסה</button><button data-close>ביטול</button></div>
+  </div>
+  <div><img id="pPrev" alt="תצוגה מקדימה של הדף"><p class="mute" id="pPages"></p></div>
+</div></div>
+
+<div class="modal" id="pinM"><div class="card"><h2>קוד מפעיל</h2>
+  <input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:32px;text-align:center;letter-spacing:.4em;width:220px;background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:10px">
+  <div class="row"><button class="pri" id="pinOk">כניסה</button><button data-close>ביטול</button></div></div></div>
+
+<div class="modal" id="settings"><div class="card">
+  <div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">הגדרות העמדה</h2><button class="pri" id="sSave">שמירה</button><button data-close>סגירה</button></div>
+  <div class="tabs" id="sTabs"><button data-t="ev" class="sel">אירוע</button><button data-t="cam">מצלמה</button><button data-t="pr">מדפסת</button><button data-t="gen">כללי</button></div>
+  <div class="sec on" data-s="ev">
+    <p style="margin:0 0 4px;font-size:20px" id="sEvName"></p><p class="mute" id="sSync" style="margin:0 0 12px"></p>
+    <div class="row" style="justify-content:flex-start;margin:0 0 12px"><button id="sSyncNow">להעלות עכשיו</button><button id="sRefresh">רענון העיצוב מהענן</button><button id="sSwitch">החלפת אירוע</button></div>
+    <div class="note">העיצוב של האירוע (כיתוב, פריים, פילטרים, תבניות) נערך בממשק הניהול, ומתעדכן כאן בלחיצה על "רענון העיצוב".</div>
+    <div class="row" style="justify-content:flex-start"><a href="admin.html" class="mute">פתיחת ממשק הניהול</a><button class="ghost" id="sLogout">התנתקות</button></div>
+  </div>
+  <div class="sec" data-s="cam">
+    <div class="fld">מצלמה<select id="sCam"></select></div>
+    <div class="row" style="justify-content:flex-start;margin:0 0 14px"><button id="camRefresh">חיפוש מצלמות</button></div>
+    <label class="cb fld"><input type="checkbox" id="sMirror"> תמונת מראה (כמו סלפי)</label>
+    <div class="note">מצלמה חיצונית: באייפד (iPadOS 17 ומעלה) ובמק מחברים מצלמת USB ולוחצים "חיפוש מצלמות". מצלמת DSLR צריכה מצב וובקאם או כרטיס לכידה.</div>
+  </div>
+  <div class="sec" data-s="pr">
+    <label class="cb fld"><input type="checkbox" id="sPrint"> יש מדפסת מחוברת לעמדה (אם לא מסומן, כפתור ההדפסה לא מופיע)</label>
+    <div class="two"><div class="fld">גודל נייר<select id="sPaper"></select></div>
+    <div class="fld">שוליים<select id="sMargin"><option value="0">ללא שוליים</option><option value="3">3 מ"מ</option><option value="6">6 מ"מ</option></select></div></div>
+    <div class="fld">מקסימום עותקים לאורח<select id="sMax"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
+    <div class="note">הדפדפן לא יכול לבחור מדפסת לבד. בפעם הראשונה בוחרים את המדפסת בחלון ההדפסה, והמכשיר זוכר אותה. המדפסת צריכה לתמוך ב-AirPrint.</div>
+    <button id="testPrint">הדפסת ניסיון</button>
+  </div>
+  <div class="sec" data-s="gen">
+    <div class="two"><div class="fld">קוד מפעיל (ריק = ללא)<input id="sPin" inputmode="numeric" maxlength="8"></div>
+    <div class="fld">חזרה למסך הפתיחה אחרי<select id="sIdle"><option value="45">45 שניות</option><option value="90">90 שניות</option><option value="180">3 דקות</option><option value="0">לעולם לא</option></select></div></div>
+    <button id="fsBtn">מסך מלא</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+const {$, $$, esc, sleep, toast} = Core;
+/* הגדרות מכשיר (נשמרות באייפד הזה) */
+const DEV_DEF={cam:'',mirror:true,print:false,paper:'4x6',margin:0,max:3,pin:'',idle:90};
+let D;try{D={...DEV_DEF,...JSON.parse(localStorage.getItem('booth.device')||'{}')}}catch(e){D={...DEV_DEF}}
+const saveD=()=>{try{localStorage.setItem('booth.device',JSON.stringify(D))}catch(e){}};
+let EV=null,S=Core.eventSettings(null),overlay=null,WS=null;
+try{const c=JSON.parse(localStorage.getItem('booth.event')||'null');if(c){EV=c.ev;WS=c.ws}}catch(e){}
+
+/* ---------- מסכים ---------- */
+function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  const live=$('#live');live.classList.toggle('on',id==='start'||id==='cam');live.classList.toggle('dim',id==='start');
+  $('#nocam').style.display=id==='cam'&&!stream?'grid':'none';bumpIdle()}
+let idleT;function bumpIdle(){clearTimeout(idleT);const on=$('#result').classList.contains('on')||$('#share').classList.contains('on');
+  if(+D.idle&&on)idleT=setTimeout(()=>{closeAll();endSession()},D.idle*1000)}
+document.addEventListener('pointerdown',bumpIdle);
+function open(id){$('#'+id).classList.add('on')}
+function closeAll(){$$('.modal').forEach(m=>m.classList.remove('on'))}
+$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('on'));
+
+/* ---------- התחברות ובחירת אירוע ---------- */
+async function boot(){
+  if(!Api.configured){show('setup');return}
+  if(!(await Api.session())){show('login');return}
+  try{WS=await Api.ensureWs()}catch(e){/* offline: נשתמש במזהה שנשמר */}
+  if(EV){await useEvent(EV,true);show('start');refreshEvent(true);return}
+  await showPicker();
+}
+$('#loginF').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';
+  try{await Api.signIn($('#lgEmail').value.trim(),$('#lgPass').value);boot()}catch(err){$('#lgErr').textContent='הכניסה נכשלה: '+err.message}};
+async function showPicker(){show('pick');const box=$('#picks');box.innerHTML='<div class="spin"></div>';
+  try{const evs=(await Api.events()).filter(e=>e.status!=='archived'&&e.status!=='done');
+    box.innerHTML=evs.length?evs.map(e=>`<button class="pick${e.status==='live'?' live':''}" data-id="${esc(e.id)}"><b>${esc(e.title)}</b><span>${esc(Core.fmtDate(e.event_date))}${e.location?' · '+esc(e.location):''}</span>${e.status==='live'?'<span>פעיל עכשיו</span>':''}</button>`).join('')
+      :'<p class="mute">אין אירועים פתוחים. יוצרים אירוע בממשק הניהול ולוחצים רענון.</p>';
+    box.onclick=async ev=>{const b=ev.target.closest('.pick');if(!b)return;const e=evs.find(x=>x.id===b.dataset.id);
+      if(e.status==='upcoming'){try{await Api.saveEvent({id:e.id,status:'live'});e.status='live'}catch(err){}}
+      await useEvent(e);show('start')};
+  }catch(err){box.innerHTML='';const p=document.createElement('p');p.className='mute';p.textContent='לא הצלחתי לטעון אירועים ('+err.message+').';box.append(p)}}
+$('#pickRefresh').onclick=showPicker;
+async function useEvent(e,quiet){EV=e;S=Core.eventSettings(e);WS=e.workspace_id||WS;
+  try{localStorage.setItem('booth.event',JSON.stringify({ev:e,ws:WS}))}catch(err){}
+  overlay=null;if(S.frame==='custom'&&S.overlay_path){try{overlay=await Core.loadImg(Api.publicUrl(S.overlay_path))}catch(err){if(!quiet)toast('לא הצלחתי לטעון את קובץ הפריים')}}
+  applyEvent()}
+async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.id);await useEvent(e,quiet);if(!quiet)toast('העיצוב עודכן')}catch(err){if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
+function applyEvent(){$('#evTitle').textContent=S.title||EV?.title||'';$('#evSub').textContent=S.sub||'';$('#goAlbum').style.display=S.album?'':'none';
+  $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print?'':'none';$('#tLater').style.display=S.later?'':'none';
+  Core.loadFont(S.font);buildFilterThumbs()}
+
+/* ---------- סנכרון ---------- */
+Api.outbox.listeners.add(ob=>{const el=$('#sync'),n=ob.pending;
+  el.textContent=!n?'✓ הכל עלה לענן':(navigator.onLine?`⟳ מעלה ${n}…`:`אין אינטרנט · ${n} ממתינים`);el.classList.toggle('warn',!!n&&!navigator.onLine);
+  $('#sSync').textContent=!n?'כל התמונות עלו לענן.':`${n} פריטים ממתינים להעלאה${ob.lastError?' ('+ob.lastError+')':''}.`});
+window.addEventListener('offline',()=>Api.outbox.emit());
+
+/* ---------- מצלמה ---------- */
+const vid=$('#vid');let stream=null;
+async function startCam(){
+  try{stream&&stream.getTracks().forEach(t=>t.stop());const v={width:{ideal:1920},height:{ideal:1080}};
+    if(D.cam)v.deviceId={exact:D.cam};else v.facingMode='user';
+    stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});vid.srcObject=stream;
+  }catch(e){if(D.cam){D.cam='';return startCam()}stream=null}
+  vid.classList.toggle('mir',D.mirror)}
+async function listCams(){const sel=$('#sCam');try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');
+  sel.innerHTML='<option value="">מצלמת המכשיר (קדמית)</option>'+d.map((x,i)=>`<option value="${esc(x.deviceId)}">${esc(x.label||'מצלמה '+(i+1))}</option>`).join('');sel.value=D.cam;if(sel.value!==D.cam)sel.value=''}catch(e){}}
+function grab(){const[cv,c]=Core.mk(vid.videoWidth,vid.videoHeight);if(D.mirror){c.translate(cv.width,0);c.scale(-1,1)}c.drawImage(vid,0,0);return cv}
+
+/* ---------- תמונות של הסשן ---------- */
+let session=null,shots=[],sel=new Set(),lastBatch=[],viewId=null,burstN=1,busy=false;
+const P=id=>shots.find(p=>p.id===id);
+async function render(p){const src=p.filter&&p.filter!=='original'?Core.applyFx(p.raw,Core.presetAdj(p.filter)):p.raw;
+  const blob=await Core.toBlob(Core.frameIt(src,S,overlay));if(p.url)URL.revokeObjectURL(p.url);p.framed=blob;p.url=URL.createObjectURL(blob)}
+function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height},p.original,p.framed)}
+async function addShot(src,source){const raw=Core.shrink(src);const p={id:Core.uuid(),raw,source,filter:S.filters.includes(defFilter)?defFilter:'original',original:await Core.toBlob(raw,.9)};
+  await render(p);shots.push(p);queue(p);return p.id}
+let defFilter='original';
+function newSession(){if(!session)session=Core.uuid()}
+function endSession(){shots.forEach(p=>p.url&&URL.revokeObjectURL(p.url));shots=[];sel.clear();lastBatch=[];viewId=null;session=null;defFilter='original';show(EV?'start':'pick')}
+
+/* 1 start */
+$('#goShoot').onclick=()=>{newSession();show('cam')};
+$('#goAlbum').onclick=()=>$('#albumIn').click();
+$('#albumIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;newSession();toast('מכין את התמונות…');
+  await Core.loadFont(S.font);const ids=[];for(const f of fs){try{ids.push(await addShot(await Core.bmp(f),'album'))}catch(err){}}gotBatch(ids)};
+
+/* 2 camera */
+function setMode(n){burstN=n;$$('#mode button').forEach(b=>b.classList.toggle('sel',+b.dataset.n===n))}
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(b&&!busy)setMode(+b.dataset.n)};
+$('#camBack').onclick=()=>{if(busy)return;shots.length?show('result'):endSession()};
+async function countdown(n){const el=$('#count');for(let i=n;i>0;i--){el.textContent=i;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');await sleep(1000)}el.textContent=''}
+function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+$('#shutter').onclick=async()=>{if(busy)return;if(!vid.videoWidth){$('#sysCam').click();return}
+  busy=true;$('#shutter').disabled=true;await Core.loadFont(S.font);const caps=[],b=$('#badge');
+  for(let i=0;i<burstN;i++){if(burstN>1){b.style.visibility='visible';b.textContent=`תמונה ${i+1} מתוך ${burstN}`}
+    await countdown(i===0?S.timer:S.gap);flash();caps.push(grab());await sleep(350)}
+  b.style.visibility='hidden';const ids=[];for(const c of caps)ids.push(await addShot(c,'camera'));busy=false;$('#shutter').disabled=false;gotBatch(ids)};
+$('#sysCamBtn').onclick=()=>$('#sysCam').click();
+$('#sysCam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;newSession();await Core.loadFont(S.font);gotBatch([await addShot(await Core.bmp(f),'camera')])};
+
+/* 3 result + filters */
+function gotBatch(ids){if(!ids.length)return;lastBatch=ids;ids.forEach(id=>sel.add(id));viewId=ids[0];renderResult(true);show('result')}
+let thumbs={};
+function buildFilterThumbs(){thumbs={};const base=Core.shrink(Core.samples[0],160);for(const k of S.filters){thumbs[k]=Core.applyFx(base,Core.presetAdj(k))}}
+function renderFilters(){const p=P(viewId);const box=$('#filters');const show=S.filters.length>1;box.style.display=show?'flex':'none';$('#allF').style.display=show&&shots.length>1?'':'none';if(!show||!p)return;
+  // תמונה ממוזערת של התמונה עצמה בכל פילטר
+  const small=Core.shrink(p.raw,140);box.innerHTML='';
+  for(const k of S.filters){const b=document.createElement('button');b.className='flt'+(p.filter===k?' sel':'');b.dataset.k=k;
+    const cv=Core.applyFx(small,Core.presetAdj(k));b.append(cv);const s=document.createElement('span');s.textContent=Core.PRESETS[k]?.name||k;b.append(s);box.append(b)}}
+$('#filters').onclick=async e=>{const b=e.target.closest('.flt');if(!b)return;const p=P(viewId);if(!p||p.filter===b.dataset.k)return;
+  p.filter=defFilter=b.dataset.k;$$('#filters .flt').forEach(x=>x.classList.toggle('sel',x===b));await render(p);queue(p);renderResult(false,true)};
+$('#allF').onclick=async()=>{const f=P(viewId)?.filter;if(!f)return;for(const p of shots)if(p.filter!==f){p.filter=f;await render(p);queue(p)}renderResult(false,true);toast('הפילטר הוחל על כל התמונות')};
+function renderResult(anim,keepFilters){const img=$('#viewImg');const p=P(viewId);if(p){img.src=p.url;img.classList.remove('in');if(anim){void img.offsetWidth;img.classList.add('in')}}
+  $('#tray').innerHTML=shots.map(s=>`<button class="th${s.id===viewId?' cur':''}${sel.has(s.id)?' sel':''}" data-id="${s.id}" aria-label="תמונה"><img src="${s.url}" alt=""><span class="ck" data-ck="1"></span></button>`).join('');
+  $('#tray').style.display=shots.length>1?'flex':'none';
+  $('#selInfo').textContent=shots.length>1?`${sel.size} מתוך ${shots.length} נבחרו`:'';
+  $('#toShare').textContent=sel.size>1?`שיתוף (${sel.size})`:'שיתוף';$('#toShare').disabled=!sel.size;
+  if(!keepFilters)renderFilters()}
+$('#tray').onclick=e=>{const b=e.target.closest('.th');if(!b)return;const id=b.dataset.id;
+  if(e.target.closest('[data-ck]')){sel.has(id)?sel.delete(id):sel.add(id);renderResult(false,true)}else{viewId=id;renderResult(false)}};
+$('#retakeBtn').onclick=async()=>{for(const id of lastBatch){const p=P(id);if(p){URL.revokeObjectURL(p.url)}shots=shots.filter(x=>x.id!==id);sel.delete(id);
+    await Api.outbox.del('p:'+id,(await Api.outbox.all()).find(x=>x.id==='p:'+id)?.ts)}
+  lastBatch=[];viewId=shots[shots.length-1]?.id||null;show('cam')};
+$('#moreBtn').onclick=()=>show('cam');
+$('#endBtn').onclick=endSession;
+$('#toShare').onclick=()=>{const list=chosen();$('#shareInfo').textContent=list.length>1?`${list.length} תמונות נבחרו`:'התמונה שלכם';
+  $('#peek').innerHTML=list.slice(0,6).map(p=>`<img src="${p.url}" alt="">`).join('');show('share')};
+
+/* 4 share */
+$('#shareBack').onclick=()=>show('result');
+const chosen=()=>shots.filter(p=>sel.has(p.id));
+const log=(type,meta)=>Api.outbox.addLog(WS,EV.id,type,meta);
+const fname=(i)=>`${(S.title||'photo').replace(/[^\p{L}\p{N}]+/gu,'-')}-${i+1}.jpg`;
+$('#tAir').onclick=async()=>{const list=chosen(),f=list.map((p,i)=>new File([p.framed],fname(i),{type:'image/jpeg'}));
+  if(navigator.canShare&&navigator.canShare({files:f})){try{await navigator.share({files:f,title:S.title});log('share',{n:f.length})}catch(e){}}
+  else{toast('השיתוף לא נתמך כאן, מוריד את הקבצים');f.forEach(x=>{const a=document.createElement('a');a.href=URL.createObjectURL(x);a.download=x.name;a.click()})}};
+
+$('#tQr').onclick=async()=>{const list=chosen(),ids=list.map(p=>p.id),body=$('#qrBody');open('qrM');
+  body.innerHTML='<div class="spin"></div><p class="mute">מעלה את התמונות…</p>';Api.outbox.kick();
+  const t0=Date.now();while(ids.some(id=>!Api.outbox.uploaded.has(id))&&Date.now()-t0<25000&&$('#qrM').classList.contains('on')){await sleep(400)}
+  if(!$('#qrM').classList.contains('on'))return;
+  if(ids.some(id=>!Api.outbox.uploaded.has(id))){body.innerHTML=`<p class="mute">${navigator.onLine?'ההעלאה לוקחת יותר זמן מהרגיל.':'אין כרגע אינטרנט בעמדה.'} אפשר להשאיר שם וטלפון ונשלח לכם אחר כך.</p><div class="row"><button class="pri" id="qrToLater">שלחו לי אחר כך</button></div>`;
+    $('#qrToLater').onclick=()=>{closeAll();openLater()};return}
+  const url=Core.galleryUrl('?p='+ids.join(','));const qr=qrcode(0,'M');qr.addData(url);qr.make();
+  body.innerHTML=`<div class="qr"><img src="${qr.createDataURL(8,2)}" alt="QR"></div><p class="mute">${ids.length>1?ids.length+' תמונות':'התמונה'} מחכות לכם בקישור</p>`;log('qr',{n:ids.length})};
+
+function openLater(){$('#lName').value='';$('#lPhone').value='';open('laterM');setTimeout(()=>$('#lName').focus(),60)}
+$('#tLater').onclick=openLater;
+$('#laterF').onsubmit=async e=>{e.preventDefault();const name=$('#lName').value.trim(),phone=$('#lPhone').value.replace(/\D/g,'');
+  if(!name)return toast('נא לרשום שם');if(!Core.phoneOk(phone))return toast('מספר הטלפון לא נראה תקין');
+  await Api.outbox.addRequest({id:Core.uuid(),workspace_id:WS,event_id:EV.id,name,phone,photo_ids:chosen().map(p=>p.id)});log('later',{n:chosen().length});
+  closeAll();toast(`תודה ${name}! נשלח את התמונות אחרי האירוע`)};
+
+/* print */
+let pSel=new Set(),pT='single',copies=1;
+$('#tPrint').onclick=()=>{const ids=chosen().map(p=>p.id);pSel=new Set(ids);copies=1;const av=S.tpls.length?S.tpls:['single'];if(!av.includes(pT))pT=av[0];
+  $('#pPick').innerHTML=ids.map(id=>`<button class="th sel" data-id="${id}"><img src="${P(id).url}" alt=""><span class="ck"></span></button>`).join('');
+  $('#pTpl').innerHTML=av.map(k=>`<button class="chip" data-k="${k}">${Core.TPLS[k].name}<small>${Core.TPLS[k].n>1?Core.TPLS[k].n+' תמונות בדף':'דף לכל תמונה'}</small></button>`).join('');
+  open('printM');printUpd()};
+$('#pPick').onclick=e=>{const b=e.target.closest('.th');if(!b)return;const id=b.dataset.id;pSel.has(id)?pSel.delete(id):pSel.add(id);b.classList.toggle('sel',pSel.has(id));printUpd()};
+$('#pTpl').onclick=e=>{const b=e.target.closest('.chip');if(b){pT=b.dataset.k;printUpd()}};
+$('#cMinus').onclick=()=>{copies=Math.max(1,copies-1);printUpd(true)};
+$('#cPlus').onclick=()=>{copies=Math.min(D.max,copies+1);printUpd(true)};
+async function buildPages(t,list){const n=Core.TPLS[t].n,out=[];
+  if(t==='single'){for(const p of list)out.push(Core.drawPage(t,[await Core.bmp(p.framed)],S,D.paper,D.margin));return out}
+  const imgs=list.map(p=>p.filter&&p.filter!=='original'?Core.applyFx(p.raw,Core.presetAdj(p.filter)):p.raw);
+  for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);out.push(Core.drawPage(t,g,S,D.paper,D.margin))}return out}
+let prevTok=0;
+async function printUpd(onlyCount){$$('#pTpl .chip').forEach(b=>b.classList.toggle('sel',b.dataset.k===pT));$('#cNum').textContent=copies;
+  $('#cPlus').disabled=copies>=D.max;$('#cMinus').disabled=copies<=1;const list=chosen().filter(p=>pSel.has(p.id));$('#doPrint').disabled=!list.length;
+  const n=Core.TPLS[pT].n,pages=pT==='single'?list.length:Math.ceil(list.length/n);
+  $('#pSum').textContent=list.length?`סה"כ ${pages*copies} דפים`:'';
+  $('#pPages').textContent=!list.length?'בחרו לפחות תמונה אחת':(pages>1?`תצוגה של דף 1 מתוך ${pages}`:'')+(n>1&&list.length%n?' · התמונות יחזרו על עצמן כדי למלא את הדף':'');
+  if(onlyCount||!list.length)return;const tok=++prevTok;await Core.loadFont(S.font);
+  const pg=await buildPages(pT,list.slice(0,pT==='single'?1:n));if(tok!==prevTok)return;$('#pPrev').src=URL.createObjectURL(await Core.toBlob(pg[0],.8))}
+async function printPages(pages,n){const pa=$('#printArea');pa.innerHTML='';const p=Core.PAPERS[D.paper]||Core.PAPERS['4x6'];
+  $('#pageCss').textContent=`@media print{@page{size:${p[1]}mm ${p[2]}mm;margin:0}#printArea img{width:${p[1]}mm;height:${p[2]}mm}}`;
+  for(const cv of pages){const url=URL.createObjectURL(await Core.toBlob(cv,.95));for(let i=0;i<n;i++){const img=new Image();img.src=url;pa.append(img)}}
+  await Promise.all([...pa.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));setTimeout(()=>window.print(),60)}
+$('#doPrint').onclick=async()=>{const list=chosen().filter(p=>pSel.has(p.id));if(!list.length)return;$('#doPrint').disabled=true;
+  await Core.loadFont(S.font);const pages=await buildPages(pT,list);closeAll();log('print',{pages:pages.length*copies,tpl:pT,copies});await printPages(pages,copies);$('#doPrint').disabled=false};
+
+/* ---------- הגדרות מפעיל ---------- */
+$('#setBtn').onclick=()=>{if(D.pin){$('#pinIn').value='';open('pinM');setTimeout(()=>$('#pinIn').focus(),60)}else openSettings()};
+$('#pinOk').onclick=()=>{if($('#pinIn').value===D.pin){closeAll();openSettings()}else{toast('קוד שגוי');$('#pinIn').value=''}};
+$('#pinIn').onkeydown=e=>{if(e.key==='Enter')$('#pinOk').click()};
+$('#sPaper').innerHTML=Object.entries(Core.PAPERS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('#sTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#sTabs button').forEach(x=>x.classList.toggle('sel',x===b));$$('#settings .sec').forEach(s=>s.classList.toggle('on',s.dataset.s===b.dataset.t))};
+const FIELDS={cam:'sCam',paper:'sPaper',margin:'sMargin',max:'sMax',pin:'sPin',idle:'sIdle'},CBX={mirror:'sMirror',print:'sPrint'},NUM=['margin','max','idle'];
+async function openSettings(){await listCams();Object.entries(FIELDS).forEach(([k,id])=>$('#'+id).value=D[k]);Object.entries(CBX).forEach(([k,id])=>$('#'+id).checked=D[k]);
+  $('#sEvName').textContent=EV?`${EV.title} · ${Core.fmtDate(EV.event_date)}`:'';Api.outbox.emit();open('settings')}
+function readD(){const o={};Object.entries(FIELDS).forEach(([k,id])=>{const v=$('#'+id).value;o[k]=NUM.includes(k)?+v:v.trim()});Object.entries(CBX).forEach(([k,id])=>o[k]=$('#'+id).checked);return o}
+$('#sSave').onclick=()=>{const o=readD(),camCh=o.cam!==D.cam||o.mirror!==D.mirror;Object.assign(D,o);saveD();applyEvent();if(camCh)startCam();closeAll();toast('נשמר')};
+$('#camRefresh').onclick=async()=>{if(!stream)await startCam();listCams()};
+$('#sSyncNow').onclick=()=>{Api.outbox.flush();toast('מנסה להעלות…')};
+$('#sRefresh').onclick=()=>refreshEvent(false);
+$('#sSwitch').onclick=()=>{closeAll();EV=null;localStorage.removeItem('booth.event');showPicker()};
+$('#sLogout').onclick=async()=>{if(Api.outbox.pending&&!confirmTwice('sLogout','יש תמונות שעוד לא עלו. לחצו שוב כדי להתנתק בכל זאת'))return;
+  await Api.signOut();closeAll();localStorage.removeItem('booth.event');EV=null;show('login')};
+const armed={};function confirmTwice(k,msg){if(Date.now()-(armed[k]||0)<4000)return true;armed[k]=Date.now();toast(msg);return false}
+$('#testPrint').onclick=async()=>{Object.assign(D,readD());await Core.loadFont(S.font);await printPages([Core.drawPage('single',[Core.frameIt(Core.samples[0],S,overlay)],S,D.paper,D.margin)],1)};
+$('#fsBtn').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)Promise.resolve(f.call(d)).catch(()=>{});else toast('באייפד: שיתוף ← הוספה למסך הבית')};
+
+startCam();boot();Api.outbox.flush();
+}
+</script>
+</body>
+</html>

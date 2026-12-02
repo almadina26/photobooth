@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>התמונות מהאירוע</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@500;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf9f7;--ink:#1b1b1f;--mute:#6d6a73;--acc:#e5404f;--line:#e8e4de}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+button,a.btn{font:inherit;cursor:pointer;border:0;border-radius:99px;min-height:48px;padding:10px 22px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:500}
+button.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{padding:max(36px,env(safe-area-inset-top)) 20px 22px;text-align:center}
+h1{font:400 clamp(34px,8vw,58px)/1.05 'Suez One',serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin-top:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 12px 60px}
+.mine{display:flex;flex-direction:column;gap:22px;max-width:720px;margin:0 auto}
+.mine figure{margin:0;background:#fff;border-radius:18px;padding:10px;box-shadow:0 10px 40px #0000000f}
+.mine img{width:100%;display:block;border-radius:10px}
+.mine figcaption{display:flex;justify-content:center;padding:10px 0 4px}
+.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 24px}
+.masonry{columns:3 260px;column-gap:10px}
+.masonry button{display:block;width:100%;padding:0;margin:0 0 10px;border-radius:10px;overflow:hidden;background:#eee;min-height:0;break-inside:avoid}
+.masonry img{width:100%;display:block}
+.msg{text-align:center;padding:60px 20px;color:var(--mute);max-width:460px;margin:0 auto}
+.lb{position:fixed;inset:0;background:#0e0e10;display:none;flex-direction:column;z-index:10}
+.lb.on{display:flex}
+.lbs{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
+.lbs>div{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:12px;min-width:0}
+.lbs img{max-width:100%;max-height:100%;object-fit:contain}
+.lbb{display:flex;gap:10px;white-space:nowrap;justify-content:center;align-items:center;padding:12px 12px max(14px,env(safe-area-inset-bottom));color:#aaa}
+.lbb button.light{background:#26262b;color:#eee;border-color:#36363c}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:20px}
+.spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:20px auto;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:12px 22px;border-radius:99px;z-index:50;display:none;max-width:90vw;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="h"></h1><div class="sub" id="hs"></div></header>
+<div class="wrap" id="app"><div class="spin"></div></div>
+<div class="lb" id="lb"><div class="lbs" id="lbs"></div>
+  <div class="lbb"><button class="light" id="lbPrev" aria-label="הקודמת">→</button><button id="lbSave">שמירה</button><span id="lbN"></span><button class="light" id="lbClose">סגירה</button><button class="light" id="lbNext" aria-label="הבאה">←</button></div></div>
+<footer>צולם בעמדת הצילום</footer>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+const {$, $$, esc, toast} = Core;
+const q = new URLSearchParams(location.search), slug = q.get('e'), ids = (q.get('p') || '').split(',').filter(x => /^[0-9a-f-]{36}$/i.test(x));
+const app = $('#app'); let list = [], evSlug = null;
+const url = p => Api.publicUrl(p.path);
+const setHead = (ev, sub) => { const t = ev?.caption || ev?.title || ''; $('#h').textContent = t; if (ev?.font) $('#h').style.fontFamily = `"${ev.font}",serif`; $('#hs').textContent = sub || ''; document.title = t || document.title; };
+
+async function save(ps) {
+  try { const files = await Promise.all(ps.map(async (p, i) => new File([await (await fetch(url(p))).blob()], `photo-${i + 1}.jpg`, { type: 'image/jpeg' })));
+    ps.forEach(p => Api.logPublic(null, p.id, 'download'));
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); } catch (e) { } return; }
+    files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });
+  } catch (e) { toast('ההורדה לא הצליחה, נסו שוב'); }
+}
+
+async function mine() {
+  let d = null; try { d = await Api.publicPhotos(ids); } catch (e) { }
+  if (!d) { setHead(null); $('#h').textContent = 'עוד רגע…';
+    app.innerHTML = '<div class="msg">התמונות שלכם עוד עולות או שהקישור לא תקין.<br>נסו שוב בעוד דקה.<br><br><button id="re">לנסות שוב</button></div>';
+    $('#re').onclick = () => { app.innerHTML = '<div class="spin"></div>'; mine(); }; return; }
+  list = d.photos; evSlug = d.event.slug; setHead(d.event, list.length > 1 ? `${list.length} התמונות שלכם` : 'התמונה שלכם');
+  app.innerHTML = `<div class="bar">${list.length > 1 ? '<button id="all">שמירת כל התמונות</button>' : ''}${evSlug ? `<a class="btn" style="background:#fff;color:var(--ink);border:1px solid var(--line)" href="?e=${encodeURIComponent(evSlug)}">לכל התמונות מהאירוע</a>` : ''}</div>
+    <div class="mine">${list.map((p, i) => `<figure><img src="${esc(url(p))}" alt="תמונה ${i + 1}"><figcaption><button data-i="${i}">שמירה</button></figcaption></figure>`).join('')}</div>`;
+  $('#all') && ($('#all').onclick = () => save(list));
+  app.onclick = e => { const b = e.target.closest('[data-i]'); if (b) save([list[+b.dataset.i]]); };
+  list.forEach(p => Api.logPublic(null, p.id, 'photo_view'));
+}
+
+async function gallery() {
+  let d = null; try { d = await Api.gallery(slug); } catch (e) { }
+  if (!d) { $('#h').textContent = 'הגלריה לא זמינה'; app.innerHTML = '<div class="msg">הקישור לא תקין או שהגלריה סגורה.</div>'; return; }
+  list = d.photos; setHead(d.event, d.event.sub || (d.event.date ? Core.fmtDate(d.event.date) : ''));
+  app.innerHTML = list.length ? `<p class="sub" style="text-align:center;margin:-8px 0 18px">${list.length} תמונות</p><div class="masonry">${list.map((p, i) => `<button data-i="${i}"><img loading="lazy" src="${esc(url(p))}" alt=""></button>`).join('')}</div>`
+    : '<div class="msg">עוד אין תמונות בגלריה. חזרו מאוחר יותר.</div>';
+  app.onclick = e => { const b = e.target.closest('[data-i]'); if (b) openLb(+b.dataset.i); };
+  Api.logPublic(slug, null, 'gallery_view');
+}
+
+/* lightbox */
+let cur = 0;
+function openLb(i) { const s = $('#lbs'); if (!s.children.length) s.innerHTML = list.map(p => `<div><img loading="lazy" src="${esc(url(p))}" alt=""></div>`).join('');
+  $('#lb').classList.add('on'); document.body.style.overflow = 'hidden'; go(i, false); }
+function go(i, smooth = true) { cur = Math.max(0, Math.min(list.length - 1, i)); $('#lbs').children[cur].scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', inline: 'center', block: 'nearest' }); $('#lbN').textContent = `${cur + 1} / ${list.length}`; }
+$('#lbs').addEventListener('scroll', () => { const s = $('#lbs'); const i = Math.round(Math.abs(s.scrollLeft) / s.clientWidth); if (i !== cur && i < list.length) { cur = i; $('#lbN').textContent = `${cur + 1} / ${list.length}`; } }, { passive: true });
+$('#lbNext').onclick = () => go(cur + 1); $('#lbPrev').onclick = () => go(cur - 1);
+$('#lbClose').onclick = () => { $('#lb').classList.remove('on'); document.body.style.overflow = ''; };
+$('#lbSave').onclick = () => save([list[cur]]);
+document.addEventListener('keydown', e => { if (!$('#lb').classList.contains('on')) return; if (e.key === 'Escape') $('#lbClose').click(); if (e.key === 'ArrowLeft') go(cur + 1); if (e.key === 'ArrowRight') go(cur - 1); });
+
+if (!Api.configured) app.innerHTML = '<div class="msg">הגלריה עוד לא הוגדרה.</div>';
+else if (ids.length) mine();
+else if (slug) gallery();
+else { $('#h').textContent = 'גלריית תמונות'; app.innerHTML = '<div class="msg">סרקו את ה-QR בעמדת הצילום כדי לקבל את התמונות שלכם.</div>'; }
+}
+</script>
+</body>
+</html>
