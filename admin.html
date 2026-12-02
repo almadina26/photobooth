@@ -135,6 +135,8 @@ h2.danger{color:#b3261e}.danger-zone{border-color:#f1d2cf}
 .pendbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--acc);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:18px;text-decoration:none;box-shadow:0 6px 20px #e5404f40}
 .pendbar b{font-size:18px}.pendbar .grow{flex:1 1 180px}.pendbar .go{background:#fff;color:var(--acc);border-radius:10px;padding:8px 14px;font-weight:700;white-space:nowrap}
 .pendbar.pulse{animation:pb 1.6s ease-in-out 2}@keyframes pb{50%{transform:scale(1.015);box-shadow:0 8px 28px #e5404f80}}
+.selbar{position:sticky;top:8px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--dark);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.ph.sel{outline:4px solid var(--acc);outline-offset:-4px}.ph.sel::after{content:'✓';position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:700}
 .pendsec{border:2px solid var(--acc);background:#fff;border-radius:16px;padding:16px;margin-bottom:20px}
 .pendsec h2{margin:0;font-size:20px;color:var(--acc)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
@@ -181,6 +183,7 @@ nav.side a{position:relative}.nb{background:var(--acc);color:#fff;border-radius:
   .mcard{padding:18px;border-radius:18px 18px 0 0;align-self:end;max-height:92vh}.modal{padding:0;place-items:end center}
   #photoM .row button{flex:1 1 40%}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .selbar{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));position:sticky}
   nav.side{position:fixed;bottom:0;top:auto;height:auto;width:100%;flex-direction:row;padding:6px;z-index:10;justify-content:space-around}
   nav.side .brand,nav.side .foot{display:none}
   nav.side a{flex-direction:column;gap:2px}
@@ -219,9 +222,9 @@ nav.side a{position:relative}.nb{background:var(--acc);color:#fff;border-radius:
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/api.js?v=8"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/api.js?v=9"></script>
 <script>
 {
 const {$, $$, esc, toast, fmtDate} = Core;
@@ -303,7 +306,7 @@ async function reload() {
   catch (e) { usage = null; }
 }
 /* ---- ממתינות לאישור: נבדק כל 30 שניות כדי שיהיה אפשר לאשר מהטלפון בזמן האירוע ---- */
-let pendTotal = 0, curTab = '';
+let pendTotal = 0, curTab = '', phSel = null;
 async function loadPending() {
   try { const rows = (await Api.sb.from('photos').select('event_id').eq('pending', true)).data || [];
     Object.values(stats).forEach(x => x.awaiting = 0); rows.forEach(r => { if (stats[r.event_id]) stats[r.event_id].awaiting++; });
@@ -422,7 +425,7 @@ async function eventView(main, id, tab) {
   curTab = tab;
   const fresh = events.find(e => e.id === id);
   if (!EV || EV.id !== id || (fresh && fresh.updated_at !== EV.updated_at)) { EV = fresh; if (!EV) { try { EV = await Api.event(id); } catch (e) { main.innerHTML = '<div class="empty">האירוע לא נמצא.</div>'; return; } }
-    S = Core.eventSettings(EV); photos = []; requests = []; lkOut = 'gallery'; }
+    S = Core.eventSettings(EV); photos = []; requests = []; lkOut = 'gallery'; phSel = null; }
   const gUrl = Core.galleryUrl('?e=' + EV.slug);
   main.innerHTML = `<div class="head"><div class="grow"><a href="#events" class="back">→ כל האירועים</a><h1>${esc(EV.title)}</h1>
       <div class="mute">${[fmtDate(EV.event_date), EV.location, clientName(EV.client_id)].filter(Boolean).map(esc).join(' · ')} <span class="pill ${EV.status}">${STATUS[EV.status]}</span></div></div>
@@ -539,7 +542,8 @@ async function photosTab(t) {
       <div class="pgrid" id="pgrid">${pend.map(p => `<div class="pitem" data-id="${p.id}"><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><div class="who">${esc(p.guest_name || 'אורח')} · ${new Date(p.created_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</div>
         <div class="acts"><button class="ok" data-a="ok">✓ אישור</button><button class="no" data-a="no">✕ דחייה</button></div></div>`).join('')}</div></section>` : ''}
     <div class="row" style="margin-bottom:14px"><div class="chips" id="phf">${[['all', `הכל (${photos.length - awaiting})`], ...(photos.some(p => p.source === 'guest') ? [['guest', 'מהאורחים']] : []), ...(stations.length > 1 ? stations.map(x => ['st:' + x, STATIONS[x] || x]) : []), ['edited', 'ערוכות'], ['hidden', 'מוסתרות']].map(([k, n]) => `<button class="chip${phFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
-    <div style="flex:1"></div><label class="chip" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px">העלאת תמונות<input type="file" id="upl" accept="image/*" multiple hidden></label><button id="zip"${photos.length ? '' : ' disabled'}>הורדת הכל (ZIP)</button></div>
+    <div style="flex:1"></div><label class="chip" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px">העלאת תמונות<input type="file" id="upl" accept="image/*" multiple hidden></label><button id="selPr" class="${phSel ? 'pri' : ''}">${phSel ? 'ביטול בחירה' : '🖨 בחירה להדפסה'}</button><button id="zip"${photos.length ? '' : ' disabled'}>הורדת הכל (ZIP)</button></div>
+    ${phSel ? `<div class="selbar"><span id="selN">בחרו תמונות להדפסה</span><button class="pri" id="selGo" disabled>הדפסה</button></div>` : ''}
     ${list.length ? `<div class="grid" id="grid">${list.map(p => `<button class="ph${p.hidden ? ' hid' : ''}" data-id="${p.id}"><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><div class="tags">${p.pending ? '<span class="pend">לאישור</span>' : ''}${p.source === 'guest' ? `<span>${esc(p.guest_name || 'אורח')}</span>` : ''}${p.edited_path ? '<span>ערוך</span>' : ''}${p.hidden ? '<span>מוסתר</span>' : ''}${p.filter && p.filter !== 'original' ? `<span>${esc(Core.PRESETS[p.filter]?.name || p.filter)}</span>` : ''}</div></button>`).join('')}</div>`
       : `<div class="card empty">${photos.length ? 'אין תמונות בסינון הזה.' : 'עוד אין תמונות. הן יופיעו כאן ברגע שהעמדה מעלה אותן.'}</div>`}`;
   const afterPend = async msg => { await loadPending(); const y = scrollY; await photosTab(t); scrollTo(0, y); if (msg) toast(msg); };
@@ -551,7 +555,12 @@ async function photosTab(t) {
     try { if (b.dataset.a === 'ok') await Api.updatePhoto(p.id, { pending: false }); else await Api.deletePhoto(p); afterPend(b.dataset.a === 'ok' ? 'אושרה ✓' : 'נמחקה'); }
     catch (err) { b.disabled = false; it.style.opacity = 1; toast('שגיאה: ' + err.message); } });
   $('#phf').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { phFilter = b.dataset.f; photosTab(t); } };
-  $('#grid') && ($('#grid').onclick = e => { const b = e.target.closest('.ph'); if (b) photoModal(photos.find(p => p.id === b.dataset.id), t); });
+  $('#grid') && ($('#grid').onclick = e => { const b = e.target.closest('.ph'); if (!b) return;
+    if (!phSel) return photoModal(photos.find(p => p.id === b.dataset.id), t);
+    const id = b.dataset.id; phSel.has(id) ? phSel.delete(id) : phSel.add(id); b.classList.toggle('sel', phSel.has(id));
+    $('#selN').textContent = phSel.size ? `נבחרו ${phSel.size}` : 'בחרו תמונות להדפסה'; $('#selGo').disabled = !phSel.size; $('#selGo').textContent = `הדפסה (${phSel.size})`; });
+  $('#selPr').onclick = () => { phSel = phSel ? null : new Set(); photosTab(t); };
+  $('#selGo') && ($('#selGo').onclick = () => printDialog(photos.filter(p => phSel.has(p.id)), () => { phSel = null; photosTab(t); }));
   $('#zip').onclick = () => zipAll(list);
   $('#upl').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; busy(true, `מעלה ${fs.length} תמונות…`); await Core.loadFont(S.font); await loadOv();
     for (const f of fs) { try { const raw = Core.shrink(await Core.bmp(f)); const id = Core.uuid();
@@ -572,7 +581,7 @@ async function zipAll(list, originals) {
 }
 function photoModal(p, t) {
   const b = $('#pBody'); $('#photoM').classList.add('on');
-  b.innerHTML = `<img src="${esc(imgUrl(p))}" alt="">${p.pending ? '<div class="row" style="margin-bottom:10px"><button class="pri" id="pAp">אישור (להציג במסך ובגלריה)</button><button class="danger" id="pRej">דחייה ומחיקה</button></div>' : ''}<div class="row"><button class="pri" id="pEdit">עריכה</button><button id="pHide">${p.hidden ? 'להציג בגלריה' : 'להסתיר מהגלריה'}</button><button id="pDl">הורדה</button><button id="pOrig">הורדת המקור</button><button id="pLink">קישור לאורח</button><div style="flex:1"></div><button class="ghost danger" id="pDel">מחיקה</button><button data-close>סגירה</button></div>
+  b.innerHTML = `<img src="${esc(imgUrl(p))}" alt="">${p.pending ? '<div class="row" style="margin-bottom:10px"><button class="pri" id="pAp">אישור (להציג במסך ובגלריה)</button><button class="danger" id="pRej">דחייה ומחיקה</button></div>' : ''}<div class="row"><button class="pri" id="pEdit">עריכה</button><button id="pHide">${p.hidden ? 'להציג בגלריה' : 'להסתיר מהגלריה'}</button><button id="pDl">הורדה</button><button id="pOrig">הורדת המקור</button><button id="pLink">קישור לאורח</button><button id="pPr">🖨 הדפסה</button><div style="flex:1"></div><button class="ghost danger" id="pDel">מחיקה</button><button data-close>סגירה</button></div>
     <p class="mute small">${new Date(p.created_at).toLocaleString('he-IL')} · ${{ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלתה מהמחשב', guest: 'הועלתה על ידי ' + esc(p.guest_name || 'אורח') }[p.source] || ''}${p.station && p.source !== 'guest' ? ' · ' + (STATIONS[p.station] || p.station) : ''}</p>`;
   b.querySelector('#pAp') && (b.querySelector('#pAp').onclick = async () => { try { await Api.updatePhoto(p.id, { pending: false }); closeM(); await reload(); photosTab(t); } catch (e) { toast(e.message); } });
   b.querySelector('#pRej') && (b.querySelector('#pRej').onclick = async () => { if (!twice('rej' + p.id, 'לחצו שוב כדי למחוק')) return; try { await Api.deletePhoto(p); closeM(); await reload(); photosTab(t); } catch (e) { toast(e.message); } });
@@ -580,8 +589,24 @@ function photoModal(p, t) {
   b.querySelector('#pHide').onclick = async () => { try { Object.assign(p, await Api.updatePhoto(p.id, { hidden: !p.hidden })); closeM(); photosTab(t); } catch (e) { toast(e.message); } };
   b.querySelector('#pDl').onclick = async () => dl(await (await fetch(imgUrl(p))).blob(), p.id.slice(0, 8) + '.jpg');
   b.querySelector('#pOrig').onclick = async () => { if (!p.original_path) return toast('המקור נמחק בפינוי מקום'); try { dl(await (await fetch(await Api.originalUrl(p.original_path))).blob(), p.id.slice(0, 8) + '-original.jpg'); } catch (e) { toast('שגיאה: ' + e.message); } };
+  b.querySelector('#pPr').onclick = () => { closeM(); printDialog([p]); };
   b.querySelector('#pLink').onclick = () => { const u = Core.galleryUrl('?p=' + p.id); navigator.clipboard.writeText(u).then(() => toast('הקישור הועתק'), () => toast(u)); };
   b.querySelector('#pDel').onclick = async () => { if (!twice('del' + p.id, 'לחצו שוב כדי למחוק לצמיתות')) return; try { await Api.deletePhoto(p); closeM(); await reload(); photosTab(t); } catch (e) { toast(e.message); } };
+}
+
+/* ---- שליחה להדפסה מהממשק: נכנס לתור של העמדה עם המדפסת ---- */
+function printDialog(ps, done) {
+  ps = ps.filter(p => !p.pending); if (!ps.length) return toast('צריך לאשר את התמונה לפני הדפסה');
+  const tp = S.tpls.filter(k => Core.TPLS[k]); let tpl = ps.length > 1 && tp.includes('strip') && ps.length % 3 === 0 ? 'strip' : tp[0] || 'single', n = 1;
+  const b = modal(`<h2>שליחה להדפסה</h2><p class="mute small" style="margin-top:0">${ps.length === 1 ? 'התמונה' : ps.length + ' התמונות'} יודפסו בעמדה עם המדפסת. שם יופיע "ממתינים להדפסה" ולוחצים כדי להדפיס.</p>
+    <div class="row" style="gap:6px;margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap">${ps.slice(0, 12).map(p => `<img src="${esc(imgUrl(p))}" alt="" style="height:70px;border-radius:6px">`).join('')}</div>
+    <div class="fld">תבנית</div><div class="chips" id="pdT">${tp.map(k => `<button class="chip${k === tpl ? ' on' : ''}" data-k="${k}">${Core.TPLS[k].name}</button>`).join('')}</div>
+    <div class="two" style="margin-top:12px"><div class="fld">עותקים<select id="pdN">${[1, 2, 3, 4, 5, 10].map(x => `<option>${x}</option>`).join('')}</select></div><div class="fld">שם על העבודה (לא חובה)<input id="pdName" maxlength="40"></div></div>
+    <div class="row"><button class="pri" id="pdGo">שליחה להדפסה</button><button data-close>ביטול</button></div>`);
+  b.querySelector('#pdT').onclick = e => { const x = e.target.closest('[data-k]'); if (!x) return; tpl = x.dataset.k; b.querySelectorAll('#pdT .chip').forEach(c => c.classList.toggle('on', c === x)); };
+  b.querySelector('#pdGo').onclick = async () => { const btn = b.querySelector('#pdGo'); btn.disabled = true;
+    try { await Api.queuePrint(EV, ps.map(p => p.id), tpl, +b.querySelector('#pdN').value, b.querySelector('#pdName').value.trim() || 'מהממשק', 'admin'); closeM(); toast('נשלח לתור ההדפסה ✓'); done && done(); }
+    catch (e) { btn.disabled = false; toast('שגיאה: ' + e.message); } };
 }
 
 /* ---- עורך ---- */
@@ -799,6 +824,10 @@ async function stationsTab(t) {
       <label class="cb" style="margin-bottom:10px"><input type="checkbox" id="gU"${S.guest_uploads ? ' checked' : ''}> לאפשר לאורחים להעלות תמונות</label>
       <label class="cb" style="margin-bottom:10px"><input type="checkbox" id="gM"${S.moderate ? ' checked' : ''}> לאשר כל תמונה לפני שהיא מופיעה (בלשונית "תמונות")</label>
       ${!EV.gallery_public ? '<p class="alert small">שימו לב: הגלריה של האירוע סגורה, ולכן גם המסך לא יציג תמונות. פותחים אותה ב"גלריה ו-QR".</p>' : ''}
+      <h3 style="margin:16px 0 10px">הדפסה מהגלריה</h3>
+      <label class="cb" style="margin-bottom:8px"><input type="checkbox" id="gP"${S.guest_print ? ' checked' : ''}> אורחים יכולים לשלוח תמונות להדפסה מהגלריה שלהם</label>
+      <div class="fld" style="max-width:260px">עד כמה עותקים לבקשה<select id="gPm">${[1, 2, 3, 5].map(n => `<option value="${n}"${(S.guest_print_max || 2) == n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <p class="small mute" style="margin:0 0 6px">הבקשות נכנסות לתור ההדפסה של העמדה עם המדפסת, עם השם של האורח.</p>
       <h3 style="margin:16px 0 10px">מסך תצוגה</h3>
       <div class="two"><div class="fld">כל תמונה מוצגת<select id="sI">${[4, 7, 10, 15].map(n => `<option value="${n}"${sc.interval == n ? ' selected' : ''}>${n} שניות</option>`).join('')}</select></div>
       <div class="fld">מה מציגים<select id="sSrc"><option value="all"${sc.source === 'all' ? ' selected' : ''}>הכל</option><option value="guest"${sc.source === 'guest' ? ' selected' : ''}>רק מה שהאורחים העלו</option><option value="booth"${sc.source === 'booth' ? ' selected' : ''}>רק מהעמדות</option></select></div></div>
@@ -809,7 +838,7 @@ async function stationsTab(t) {
     const c = e.target.closest('[data-copy]'); if (c) return navigator.clipboard.writeText(c.dataset.copy).then(() => toast('הקישור הועתק'), () => toast(c.dataset.copy));
     if (e.target.closest('[data-card]')) return tableCard(pageUrl('u.html', EV.slug));
   };
-  $('#stSave').onclick = async () => { const settings = { ...S, guest_uploads: $('#gU').checked, moderate: $('#gM').checked, screen: { ...(S.screen || {}), interval: +$('#sI').value, source: $('#sSrc').value, qr: $('#sQ').checked, variant: Core.screenVariant(S) } };
+  $('#stSave').onclick = async () => { const settings = { ...S, guest_uploads: $('#gU').checked, moderate: $('#gM').checked, guest_print: $('#gP').checked, guest_print_max: +$('#gPm').value, screen: { ...(S.screen || {}), interval: +$('#sI').value, source: $('#sSrc').value, qr: $('#sQ').checked, variant: Core.screenVariant(S) } };
     try { EV = await Api.saveEvent({ id: EV.id, settings }); S = Core.eventSettings(EV); await reload(); toast('נשמר'); stationsTab(t); } catch (err) { toast('שגיאה: ' + err.message); } };
   const loadQ = async () => { const box = $('#pq'); if (!box) return;
     try { const jobs = await Api.printJobs(EV.id); const q = jobs.filter(j => j.status === 'queued');

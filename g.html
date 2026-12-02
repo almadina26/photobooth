@@ -36,6 +36,14 @@ h1{font:400 clamp(34px,8vw,58px)/1.05 'Suez One',serif;margin:0;text-wrap:balanc
 footer{text-align:center;color:var(--mute);font-size:13px;padding:20px}
 .spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:20px auto;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:12px 22px;border-radius:99px;z-index:50;display:none;max-width:90vw;text-align:center}
+.sheet{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:20}.sheet.on{display:flex}
+.sh{background:#fff;border-radius:22px 22px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:92vh;overflow:auto}
+.sh h2{margin:0 0 4px;font-size:22px}.lbl{font-weight:500;margin:14px 0 6px}
+.sh input{width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{background:#fff;color:var(--ink);border:1px solid var(--line);min-height:42px;padding:6px 16px}.chips button.on{background:var(--ink);color:#fff}
+.cnt{display:flex;align-items:center;gap:18px}.cnt b{font-size:24px;min-width:30px;text-align:center}.cnt button{width:48px;padding:0}
+.prph{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.prph label{position:relative;flex:none;cursor:pointer}.prph img{height:84px;border-radius:8px;display:block;border:3px solid transparent}
+.prph input{position:absolute;opacity:0}.prph input:checked+img{border-color:var(--acc)}.prph input:not(:checked)+img{opacity:.45}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -43,14 +51,21 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px}
 <header><h1 id="h"></h1><div class="sub" id="hs"></div></header>
 <div class="wrap" id="app"><div class="spin"></div></div>
 <div class="lb" id="lb"><div class="lbs" id="lbs"></div>
-  <div class="lbb"><button class="light" id="lbPrev" aria-label="הקודמת">→</button><button id="lbSave">שמירה</button><span id="lbN"></span><button class="light" id="lbClose">סגירה</button><button class="light" id="lbNext" aria-label="הבאה">←</button></div></div>
+  <div class="lbb"><button class="light" id="lbPrev" aria-label="הקודמת">→</button><button id="lbSave">שמירה</button><button class="light" id="lbPrint" style="display:none">🖨 הדפסה</button><span id="lbN"></span><button class="light" id="lbClose">סגירה</button><button class="light" id="lbNext" aria-label="הבאה">←</button></div></div>
 <footer>צולם בעמדת הצילום</footer>
+<div class="sheet" id="pr"><div class="sh"><h2>הדפסה בעמדה</h2>
+  <p class="sub" style="margin:0 0 12px">התמונה תודפס בעמדת הצילום. אחרי כמה דקות אפשר לאסוף אותה שם.</p>
+  <div id="prPh" class="prph"></div>
+  <div class="lbl">תבנית</div><div class="chips" id="prT"></div>
+  <div class="lbl">כמה עותקים?</div><div class="cnt"><button class="light" id="prM" aria-label="פחות">−</button><b id="prN">1</b><button class="light" id="prP" aria-label="יותר">+</button></div>
+  <div class="lbl">השם שלכם (כדי שנדע למי למסור)</div><input id="prName" maxlength="40" autocomplete="name">
+  <div class="bar" style="margin:18px 0 0"><button id="prGo">שליחה להדפסה</button><button class="light" id="prX">ביטול</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/api.js?v=8"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/api.js?v=9"></script>
 <script>
 {
 const {$, $$, esc, toast} = Core;
@@ -73,9 +88,10 @@ async function mine() {
     app.innerHTML = '<div class="msg">התמונות שלכם עוד עולות או שהקישור לא תקין.<br>נסו שוב בעוד דקה.<br><br><button id="re">לנסות שוב</button></div>';
     $('#re').onclick = () => { app.innerHTML = '<div class="spin"></div>'; mine(); }; return; }
   list = d.photos; evSlug = d.event.slug; setHead(d.event, list.length > 1 ? `${list.length} התמונות שלכם` : 'התמונה שלכם');
-  app.innerHTML = `<div class="bar">${list.length > 1 ? '<button id="all">שמירת כל התמונות</button>' : ''}${evSlug ? `<a class="btn" style="background:#fff;color:var(--ink);border:1px solid var(--line)" href="?e=${encodeURIComponent(evSlug)}">לכל התמונות מהאירוע</a>` : ''}</div>
+  app.innerHTML = `<div class="bar">${list.length > 1 ? '<button id="all">שמירת כל התמונות</button>' : ''}<button class="light" id="prAll" style="display:none">🖨 הדפסה בעמדה</button>${evSlug ? `<a class="btn" style="background:#fff;color:var(--ink);border:1px solid var(--line)" href="?e=${encodeURIComponent(evSlug)}">לכל התמונות מהאירוע</a>` : ''}</div>
     <div class="mine">${list.map((p, i) => `<figure><img src="${esc(url(p))}" alt="תמונה ${i + 1}"><figcaption><button data-i="${i}">שמירה</button></figcaption></figure>`).join('')}</div>`;
   $('#all') && ($('#all').onclick = () => save(list));
+  checkPrint().then(ok => { if (ok) { $('#prAll').style.display = ''; $('#prAll').onclick = () => openPrint(list.map((_, i) => i)); } });
   app.onclick = e => { const b = e.target.closest('[data-i]'); if (b) save([list[+b.dataset.i]]); };
   list.forEach(p => Api.logPublic(null, p.id, 'photo_view'));
 }
@@ -87,8 +103,33 @@ async function gallery() {
   app.innerHTML = list.length ? `<p class="sub" style="text-align:center;margin:-8px 0 18px">${list.length} תמונות</p><div class="masonry">${list.map((p, i) => `<button data-i="${i}"><img loading="lazy" src="${esc(url(p))}" alt=""></button>`).join('')}</div>`
     : '<div class="msg">עוד אין תמונות בגלריה. חזרו מאוחר יותר.</div>';
   app.onclick = e => { const b = e.target.closest('[data-i]'); if (b) openLb(+b.dataset.i); };
+  checkPrint();
   Api.logPublic(slug, null, 'gallery_view');
 }
+
+/* הדפסה מהגלריה */
+let PI = null;
+async function checkPrint() { if (!list.length) return false; PI = await Api.printInfo(list[0].id); const ok = !!(PI && PI.enabled); $('#lbPrint').style.display = ok ? '' : 'none'; return ok; }
+let prSel = [], prTpl = 'single', prN = 1;
+function openPrint(idx) {
+  prSel = idx.slice(0, 8); prN = 1; const tp = (PI.tpls || ['single']).filter(k => Core.TPLS[k]); prTpl = tp[0] || 'single';
+  $('#prPh').innerHTML = idx.length > 1 ? idx.slice(0, 8).map(i => `<label><input type="checkbox" value="${i}" checked><img src="${esc(url(list[i]))}" alt=""></label>`).join('') : `<img src="${esc(url(list[idx[0]]))}" alt="" style="height:120px;border-radius:8px">`;
+  $('#prT').innerHTML = tp.map(k => `<button data-k="${k}" class="${k === prTpl ? 'on' : ''}">${Core.TPLS[k].name}</button>`).join('');
+  $('#prN').textContent = prN; try { $('#prName').value = localStorage.getItem('g.name') || ''; } catch (e) { }
+  $('#pr').classList.add('on');
+}
+$('#prPh').onchange = () => { prSel = $$('#prPh input:checked').map(i => +i.value); };
+$('#prT').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; prTpl = b.dataset.k; $$('#prT button').forEach(x => x.classList.toggle('on', x === b)); };
+$('#prM').onclick = () => { prN = Math.max(1, prN - 1); $('#prN').textContent = prN; };
+$('#prP').onclick = () => { prN = Math.min(PI.max || 2, prN + 1); $('#prN').textContent = prN; };
+$('#prX').onclick = () => $('#pr').classList.remove('on');
+$('#pr').onclick = e => { if (e.target.id === 'pr') $('#pr').classList.remove('on'); };
+$('#prGo').onclick = async () => { const name = $('#prName').value.trim(); if (!prSel.length) return toast('בחרו לפחות תמונה אחת');
+  if (!name) { $('#prName').focus(); return toast('כתבו שם כדי שנדע למי למסור'); }
+  const b = $('#prGo'); b.disabled = true; try { localStorage.setItem('g.name', name); } catch (e) { }
+  try { await Api.guestPrint(prSel.map(i => list[i].id), prTpl, prN, name); $('#pr').classList.remove('on'); toast('נשלח להדפסה ✓ אפשר לאסוף בעמדה'); }
+  catch (e) { toast(/disabled/.test(e.message) ? 'ההדפסה מהגלריה סגורה כרגע' : /rate/.test(e.message) ? 'יש הרבה הדפסות בתור, נסו שוב בעוד כמה דקות' : 'לא הצלחנו לשלוח, נסו שוב'); }
+  b.disabled = false; };
 
 /* lightbox */
 let cur = 0;
@@ -99,6 +140,7 @@ $('#lbs').addEventListener('scroll', () => { const s = $('#lbs'); const i = Math
 $('#lbNext').onclick = () => go(cur + 1); $('#lbPrev').onclick = () => go(cur - 1);
 $('#lbClose').onclick = () => { $('#lb').classList.remove('on'); document.body.style.overflow = ''; };
 $('#lbSave').onclick = () => save([list[cur]]);
+$('#lbPrint').onclick = () => openPrint([cur]);
 document.addEventListener('keydown', e => { if (!$('#lb').classList.contains('on')) return; if (e.key === 'Escape') $('#lbClose').click(); if (e.key === 'ArrowLeft') go(cur + 1); if (e.key === 'ArrowRight') go(cur - 1); });
 
 if (!Api.configured) app.innerHTML = '<div class="msg">הגלריה עוד לא הוגדרה.</div>';

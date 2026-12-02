@@ -128,6 +128,13 @@ video.mir{transform:scaleX(-1)}
 @media(max-width:560px){.lkrow{grid-template-columns:1fr}.lkrow canvas{width:100%}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:14px;margin:4px 0 12px}
+#start .histb{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:80px;background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:99px;min-height:44px;padding:6px 16px;font-size:16px}
+#hist .top{justify-content:space-between}.hseg{display:flex;background:var(--panel2);border-radius:99px;padding:4px;gap:4px}.hseg button{background:none;color:var(--mute);min-height:42px;border-radius:99px;padding:6px 18px}.hseg button.sel{background:var(--ink,#fff);color:#111;font-weight:600}
+.hlist{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-content:start;padding:4px 2px 20px}
+.hs{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:start;min-height:0;color:inherit}
+.hth{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.hth img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#000}
+.hmeta{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}.hmeta b{color:inherit;font-weight:500}
+.hempty{grid-column:1/-1;text-align:center;color:var(--mute);padding:60px 20px}
 .qbadge{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-start:16px;background:var(--acc);color:#fff;font-weight:700;border-radius:99px;min-height:44px;padding:8px 18px;box-shadow:0 6px 20px #0006}
 .job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#0f0f12;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .job .ph{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.job .ph img{width:56px;height:56px;object-fit:cover;border-radius:8px}
@@ -173,6 +180,7 @@ video.mir{transform:scaleX(-1)}
 <!-- 1 START -->
 <section id="start" class="screen">
   <button class="icon gear" id="setBtn" aria-label="הגדרות">⚙</button>
+  <button class="histb" id="histBtn">🕘 היסטוריה</button>
   <h1 class="ev" id="evTitle"></h1>
   <div class="evsub" id="evSub"></div>
   <button class="big" id="goShoot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="4"/><path d="M4 7h3l2-3h6l2 3h3v13H4z"/></svg>הצטלמו!</button>
@@ -201,6 +209,13 @@ video.mir{transform:scaleX(-1)}
     <button id="moreBtn">＋ הצטלמו עוד</button>
     <button class="pri" id="toShare">שיתוף</button>
   </div>
+</section>
+
+<!-- היסטוריה -->
+<section id="hist" class="screen">
+  <div class="top"><button class="ghost" id="hBack">→ חזרה</button><div class="hseg" id="hTabs"><button data-h="me" class="sel">העמדה הזו</button><button data-h="all">כל הגלריה</button></div><button class="ghost" id="hRe">רענון</button></div>
+  <p class="mute" id="hInfo" style="margin:0;text-align:center"></p>
+  <div class="hlist" id="hList"></div>
 </section>
 
 <!-- 4 SHARE -->
@@ -247,7 +262,7 @@ video.mir{transform:scaleX(-1)}
 
 <div class="modal" id="queueM"><div class="card" style="width:min(900px,100%);text-align:start">
   <div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">תור הדפסה</h2><button id="qRefresh">רענון</button><button data-close>סגירה</button></div>
-  <p class="mute" style="margin:4px 0 12px">תמונות שנשלחו מהעמדה הניידת. לוחצים "הדפסה", ובסיום הן מסומנות כהודפסו.</p>
+  <p class="mute" style="margin:4px 0 12px">תמונות שנשלחו מהעמדה הניידת, מהממשק או מהגלריה של האורחים. לוחצים "הדפסה", ובסיום הן מסומנות כהודפסו.</p>
   <div id="qList"></div>
 </div></div>
 
@@ -297,9 +312,9 @@ video.mir{transform:scaleX(-1)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="js/config.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/api.js?v=8"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/api.js?v=9"></script>
 <script>
 {
 const {$, $$, esc, sleep, toast} = Core;
@@ -387,15 +402,49 @@ function grab(){const[cv,c]=Core.mk(vid.videoWidth,vid.videoHeight);if(D.mirror)
 let session=null,shots=[],sel=new Set(),lastBatch=[],viewId=null,burstN=1,busy=false;
 const P=id=>shots.find(p=>p.id===id);
 // גלריה ושיתוף = מה שהאורח רואה; למסך נוצר קובץ נפרד רק אם המראה שלו שונה
-async function render(p){const g=LK('gallery');
+async function render(p){if(p.locked)return;const g=LK('gallery');
   const blob=await Core.toBlob(Core.frameIt(Core.applyLook(p.raw,g,p.filter),g,ovFor(g)));if(p.url)URL.revokeObjectURL(p.url);p.framed=blob;p.url=URL.createObjectURL(blob);
   if(Core.screenVariant(S)){const sc=LK('screen');p.screen=await Core.toBlob(Core.frameIt(Core.applyLook(p.raw,sc,p.filter),sc,ovFor(sc)),.85)}else p.screen=null}
-function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height,station:D.station||'main'},p.original,p.framed,p.screen)}
+function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height,station:p.station||D.station||'main'},p.original,p.framed,p.screen)}
 async function addShot(src,source){const raw=Core.shrink(src);const p={id:Core.uuid(),raw,source,filter:S.filters.includes(defFilter)?defFilter:'original',original:await Core.toBlob(raw,.9)};
   await render(p);shots.push(p);queue(p);return p.id}
 let defFilter='original';
-function newSession(){if(!session)session=Core.uuid()}
+const SKEY='booth.sessions';
+function mySessions(){try{return(JSON.parse(localStorage.getItem(SKEY)||'{}')[EV?.id])||[]}catch(e){return[]}}
+function rememberSession(sid){try{const all=JSON.parse(localStorage.getItem(SKEY)||'{}'),l=all[EV.id]||[];if(!l.includes(sid)){l.push(sid);all[EV.id]=l.slice(-1000);localStorage.setItem(SKEY,JSON.stringify(all))}}catch(e){}}
+function newSession(){if(!session){session=Core.uuid();if(EV)rememberSession(session)}}
 function endSession(){shots.forEach(p=>p.url&&URL.revokeObjectURL(p.url));shots=[];sel.clear();lastBatch=[];viewId=null;session=null;defFilter='original';show(EV?'start':'pick')}
+
+/* ---------- היסטוריה: הסשנים של העמדה הזו / כל הגלריה ---------- */
+let hTab='me',hRows=[];
+const STN={main:'עמדה עם מדפסת',mobile:'עמדה ניידת',guest:'אורח',admin:'מהממשק'};
+async function openHist(){show('hist');await loadHist()}
+async function loadHist(){const box=$('#hList');box.innerHTML='<div class="hempty"><div class="spin"></div></div>';
+  try{hRows=(await Api.photos(EV.id)).filter(p=>!p.pending&&(p.framed_path||p.edited_path))}catch(err){box.innerHTML=`<div class="hempty">${navigator.onLine?'לא הצלחתי לטעון: '+esc(err.message):'אין אינטרנט כרגע, ההיסטוריה נטענת מהענן.'}</div>`;return}
+  drawHist()}
+function drawHist(){const mine=new Set(mySessions()),groups=new Map();
+  for(const p of hRows){const k=p.session_id||p.id;if(hTab==='me'&&!mine.has(k))continue;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
+  const list=[...groups.entries()].map(([k,ps])=>({k,ps:ps.sort((a,b)=>a.created_at<b.created_at?-1:1)})).sort((a,b)=>a.ps[0].created_at<b.ps[0].created_at?1:-1);
+  const n=Api.outbox.pending;$('#hInfo').textContent=(list.length?`${list.length} סשנים · ${list.reduce((a,x)=>a+x.ps.length,0)} תמונות`:'')+(n?` · ${n} עוד עולות לענן ויופיעו אחר כך`:'');
+  $('#hList').innerHTML=list.length?list.map(({k,ps})=>`<button class="hs" data-k="${k}"><div class="hth">${ps.slice(0,4).map(p=>`<img loading="lazy" src="${esc(Api.publicUrl(p.edited_path||p.framed_path))}" alt="">`).join('')}</div>
+    <div class="hmeta"><b>${new Date(ps[0].created_at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}</b><span>${ps.length>1?ps.length+' תמונות':'תמונה אחת'}${hTab==='all'?' · '+esc(ps[0].source==='guest'?(ps[0].guest_name||'אורח'):STN[ps[0].station]||''):''}</span></div></button>`).join('')
+    :`<div class="hempty">${hTab==='me'?'עוד לא צולמו תמונות בעמדה הזו באירוע הזה.':'עוד אין תמונות באירוע.'}</div>`}
+$('#hTabs').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;hTab=b.dataset.h;$$('#hTabs button').forEach(x=>x.classList.toggle('sel',x===b));drawHist()};
+$('#hRe').onclick=loadHist;$('#hBack').onclick=()=>show('start');
+$('#hList').onclick=async e=>{const b=e.target.closest('.hs');if(!b)return;const ps=hRows.filter(p=>(p.session_id||p.id)===b.dataset.k).sort((a,b)=>a.created_at<b.created_at?-1:1);
+  $('#hList').innerHTML='<div class="hempty"><div class="spin"></div><p>פותח את התמונות…</p></div>';
+  try{await reopen(b.dataset.k,ps)}catch(err){toast('לא הצלחתי לפתוח: '+err.message);drawHist()}};
+// פותח סשן ישן: אפשר לשנות פילטר, לשתף, לשלוח בוואטסאפ ולהדפיס כמו בסשן חדש
+async function reopen(sid,ps){shots.forEach(p=>p.url&&URL.revokeObjectURL(p.url));shots=[];sel.clear();lastBatch=[];await Core.loadFont(S.font);
+  const need=ps.filter(p=>!p.edited_path&&p.original_path&&p.source!=='guest'),urls={};
+  if(need.length){try{const r=await Api.originalUrls(need.map(p=>p.original_path));Object.assign(urls,r)}catch(err){}}
+  for(const p of ps){const sh={id:p.id,source:p.source,filter:p.filter||'original',station:p.station,original:null};const ou=urls[p.original_path];
+    let ok=false;if(ou&&!p.edited_path&&p.source!=='guest'){try{sh.raw=Core.shrink(await Core.loadImg(ou));await render(sh);ok=true}catch(err){}}
+    if(!ok){const u=Api.publicUrl(p.edited_path||p.framed_path),blob=await(await fetch(u)).blob();sh.locked=true;sh.framed=blob;sh.url=URL.createObjectURL(blob);sh.raw=Core.shrink(await Core.bmp(blob))}
+    shots.push(sh);Api.outbox.uploaded.add(p.id)}
+  session=sid;sel.add(shots[0].id);if(shots.length<=4)shots.forEach(x=>sel.add(x.id));viewId=shots[0].id;renderResult(true);show('result');
+  if(shots.some(x=>x.locked))toast('חלק מהתמונות נערכו בממשק או שהמקור נמחק, אז אפשר רק לשתף ולהדפיס אותן')}
+$('#histBtn').onclick=()=>{if(!EV)return;if(D.pin){$('#pinIn').value='';pinNext=openHist;open('pinM');setTimeout(()=>$('#pinIn').focus(),60)}else openHist()};
 
 /* 1 start */
 $('#goShoot').onclick=()=>{newSession();show('cam')};
@@ -421,7 +470,7 @@ $('#sysCam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 function gotBatch(ids){if(!ids.length)return;lastBatch=ids;ids.forEach(id=>sel.add(id));viewId=ids[0];renderResult(true);show('result')}
 let thumbs={};
 function buildFilterThumbs(){thumbs={};const base=Core.shrink(Core.samples[0],160);for(const k of S.filters){thumbs[k]=Core.applyFx(base,Core.presetAdj(k))}}
-function renderFilters(){const p=P(viewId);const box=$('#filters');const show=S.filters.length>1&&Core.guestPicks(S);box.style.display=show?'flex':'none';$('#allF').style.display=show&&shots.length>1?'':'none';if(!show||!p)return;
+function renderFilters(){const p=P(viewId);const box=$('#filters');const show=S.filters.length>1&&Core.guestPicks(S)&&!(p&&p.locked);box.style.display=show?'flex':'none';$('#allF').style.display=show&&shots.length>1?'':'none';if(!show||!p)return;
   // תמונה ממוזערת של התמונה עצמה בכל פילטר
   const small=Core.shrink(p.raw,140);box.innerHTML='';
   for(const k of S.filters){const b=document.createElement('button');b.className='flt'+(p.filter===k?' sel':'');b.dataset.k=k;
@@ -481,7 +530,7 @@ $('#pTpl').onclick=e=>{const b=e.target.closest('.chip');if(b){pT=b.dataset.k;pr
 $('#cMinus').onclick=()=>{copies=Math.max(1,copies-1);printUpd(true)};
 $('#cPlus').onclick=()=>{copies=Math.min(D.max,copies+1);printUpd(true)};
 async function buildPages(t,list){const n=Core.TPLS[t].n,out=[],pl=LK('print'),same=Core.sameLook(pl,LK('gallery'));
-  if(t==='single'){for(const p of list)out.push(Core.drawPage(t,[same?await Core.bmp(p.framed):Core.frameIt(Core.applyLook(p.raw,pl,p.filter),pl,ovFor(pl))],pl,D.paper,D.margin));return out}
+  if(t==='single'){for(const p of list)out.push(Core.drawPage(t,[same||p.locked?await Core.bmp(p.framed):Core.frameIt(Core.applyLook(p.raw,pl,p.filter),pl,ovFor(pl))],pl,D.paper,D.margin));return out}
   const imgs=list.map(p=>Core.applyLook(p.raw,pl,p.filter));
   for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);out.push(Core.drawPage(t,g,pl,D.paper,D.margin))}return out}
 let prevTok=0;
