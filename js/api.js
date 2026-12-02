@@ -74,6 +74,18 @@ A.purgeOriginals = async (ev, onProgress) => {
   ok(await sb.from('photos').update({ original_path: null }).eq('event_id', ev.id));
   return A.saveEvent({ id: ev.id, settings: { ...(ev.settings || {}), originals_purged: true } });
 };
+// פינוי הפוך: משאיר רק את המקורות (התמונות בפריים והערוכות נמחקות; הקובץ של הפריים המעוצב נשאר)
+A.purgeFramed = async (ev, onProgress) => {
+  const objs = (await A.eventObjects(ev.id, 'photos')).filter(o => o.name.split('/').length >= 4);
+  await A.removeObjects('photos', objs.map(o => o.name), onProgress);
+  ok(await sb.from('photos').update({ framed_path: null, edited_path: null }).eq('event_id', ev.id));
+  return A.saveEvent({ id: ev.id, settings: { ...(ev.settings || {}), framed_purged: true } });
+};
+A.saveFramed = async (p, blob) => { const path = `${p.workspace_id}/${p.event_id}/${p.id}/framed.jpg`;
+  ok(await sb.storage.from('photos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })); return A.updatePhoto(p.id, { framed_path: path }); };
+A.originalUrls = async paths => { const out = {};
+  for (let i = 0; i < paths.length; i += 100) ok(await sb.storage.from('originals').createSignedUrls(paths.slice(i, i + 100), 3600)).forEach(r => { if (r.signedUrl) out[r.path] = r.signedUrl; });
+  return out; };
 // מחיקה מלאה: כל הקבצים, ואז האירוע (התמונות, הבקשות והנתונים נמחקים איתו)
 A.deleteEventFull = async (ev, onProgress) => {
   const objs = await A.eventObjects(ev.id);
