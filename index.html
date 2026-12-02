@@ -226,7 +226,7 @@ video.mir{transform:scaleX(-1)}
     <button class="tile" id="tAir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>AirDrop / שליחה<small>ישר לטלפון שלכם</small></button>
     <button class="tile" id="tQr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg>סריקת QR<small>סורקים ומורידים</small></button>
     <button class="tile" id="tLater"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>שלחו לי אחר כך<small>שם וטלפון</small></button>
-    <button class="tile" id="tQueue" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/><path d="M18 2v4M16 4h4"/></svg>שמירה להדפסה<small>אוספים בעמדת ההדפסה</small></button>
+    <button class="tile" id="tQueue" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/><path d="M18 2v4M16 4h4"/></svg>שליחה להדפסה<small>מודפס בעמדה עם המדפסת</small></button>
     <button class="tile" id="tPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>הדפסה<small>בוחרים תבנית וכמות</small></button>
   </div>
 </section>
@@ -253,7 +253,7 @@ video.mir{transform:scaleX(-1)}
 </div></div>
 
 <div class="modal" id="jobM"><div class="card" style="text-align:start">
-  <h2>שמירה להדפסה</h2><p class="mute" id="jobInfo"></p>
+  <h2>שליחה להדפסה</h2><p class="mute" id="jobInfo"></p>
   <div class="fld">תבנית</div><div class="chips" id="jTpl"></div>
   <div class="fld">כמה עותקים?</div><div class="step"><button id="jMinus">−</button><b id="jNum">1</b><button id="jPlus">+</button></div>
   <div class="fld">שם (כדי שיהיה קל למצוא בעמדת ההדפסה)<input id="jName" class="big-in" autocomplete="off"></div>
@@ -293,7 +293,7 @@ video.mir{transform:scaleX(-1)}
     <div class="row" style="justify-content:flex-start"><button class="pri" id="lkSave">שמירת המראה</button><button id="lkReset" style="display:none">חזרה להגדרות מהענן</button></div>
   </div>
   <div class="sec" data-s="pr">
-    <label class="cb fld"><input type="checkbox" id="sPrint"> יש מדפסת מחוברת לעמדה (אם לא מסומן, כפתור ההדפסה לא מופיע)</label>
+    <label class="cb fld"><input type="checkbox" id="sPrint"> יש מדפסת מחוברת לעמדה הזו (אם לא מסומן, מופיע "שליחה להדפסה" והתמונות מודפסות בעמדה שיש לה מדפסת)</label>
     <div class="two"><div class="fld">גודל נייר<select id="sPaper"></select></div>
     <div class="fld">שוליים<select id="sMargin"><option value="0">ללא שוליים</option><option value="3">3 מ"מ</option><option value="6">6 מ"מ</option></select></div></div>
     <div class="fld">מקסימום עותקים לאורח<select id="sMax"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
@@ -312,9 +312,9 @@ video.mir{transform:scaleX(-1)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="js/config.js?v=9"></script>
-<script src="js/core.js?v=9"></script>
-<script src="js/api.js?v=9"></script>
+<script src="js/config.js?v=10"></script>
+<script src="js/core.js?v=10"></script>
+<script src="js/api.js?v=10"></script>
 <script>
 {
 const {$, $$, esc, sleep, toast} = Core;
@@ -377,7 +377,7 @@ async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.
 async function loadOverlays(quiet){const need=[...new Set(Object.keys(Core.OUTS).map(LK).filter(l=>l.frame==='custom'&&l.overlay_path).map(l=>l.overlay_path))];
   for(const path of need)if(!OVL[path]){try{OVL[path]=await Core.loadImg(Api.publicUrl(path))}catch(err){if(!quiet)toast('לא הצלחתי לטעון את קובץ הפריים')}}}
 function applyEvent(){$('#evTitle').textContent=S.title||EV?.title||'';$('#evSub').textContent=S.sub||'';$('#goAlbum').style.display=S.album?'':'none';
-  $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print&&D.station!=='mobile'?'':'none';$('#tQueue').style.display=D.station==='mobile'?'':'none';pollQueue();$('#tLater').style.display=S.later?'':'none';
+  $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);const direct=!!D.print&&D.station!=='mobile';$('#tPrint').style.display=direct?'':'none';$('#tQueue').style.display=direct?'none':'';pollQueue();$('#tLater').style.display=S.later?'':'none';
   Core.loadFont(S.font);buildFilterThumbs()}
 
 /* ---------- סנכרון ---------- */
