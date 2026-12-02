@@ -35,9 +35,9 @@ html,body{margin:0;height:100%;background:#0b0b0d;color:#f4f2ef;font:18px/1.4 Ru
 <div class="empty" id="empty">טוען…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="js/config.js?v=7"></script>
-<script src="js/core.js?v=7"></script>
-<script src="js/api.js?v=7"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/core.js?v=8"></script>
+<script src="js/api.js?v=8"></script>
 <script>
 {
 const {$, esc} = Core;
@@ -63,7 +63,9 @@ function flashNew() { $('#new').classList.add('on'); setTimeout(() => $('#new').
 function next() {
   clearTimeout(timer); if (!list.length) { timer = setTimeout(next, 3000); return; }
   const p = queue.length ? queue.shift() : list[idx = (idx + 1) % list.length];
-  const url = Api.publicUrl(p.path), img = new Image();
+  // מראה נפרד למסך: screen.jpg ליד framed.jpg (אם אין, חוזרים לתמונה הרגילה)
+  const alt = cfg.variant && /\/framed\.jpg$/.test(p.path) && !p.noVar ? p.path.replace(/framed\.jpg$/, 'screen.jpg') : null;
+  const url = Api.publicUrl(alt || p.path), img = new Image();
   img.onload = () => {
     const s = document.createElement('div'); s.className = 'slide';
     s.innerHTML = `<div class="bg" style="background-image:url('${esc(url)}')"></div>`; s.append(img);
@@ -72,7 +74,7 @@ function next() {
     const old = [...$('#stage').children].slice(0, -1); setTimeout(() => old.forEach(o => o.remove()), 1500);
     timer = setTimeout(next, Math.max(3, +cfg.interval || 7) * 1000);
   };
-  img.onerror = () => { timer = setTimeout(next, 500); };
+  img.onerror = () => { if (alt) { p.noVar = true; queue.unshift(p); } timer = setTimeout(next, alt ? 50 : 500); };
   img.src = url;
 }
 if (!Api.configured || !slug) $('#empty').textContent = 'הקישור לא תקין.';

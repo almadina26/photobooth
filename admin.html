@@ -2,7 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141417"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>ניהול · עמדת צילום</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@500;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
@@ -37,7 +38,7 @@ nav.side .foot button{background:none;border-color:#ffffff22;color:#cfcdd4;min-h
 main{padding:28px clamp(16px,3vw,40px) 80px;max-width:1280px;width:100%}
 h1{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 4px}
 .head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.head .grow{flex:1}
+.head .grow{flex:1 1 260px}.head .back{color:var(--mute);font-size:14px;text-decoration:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
@@ -53,7 +54,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#faf8f5}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:#eee;white-space:nowrap}
 .pill.live{background:var(--acc);color:#fff}.pill.upcoming{background:#e8eefc;color:#2445a8}.pill.done{background:#e6f3ec;color:var(--ok)}.pill.archived{background:#eee;color:var(--mute)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
-.tabs a{padding:10px 16px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a{flex:none;padding:10px 16px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs::-webkit-scrollbar{display:none}.tb{font-style:normal;background:var(--acc);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center;font-weight:700}
 .tabs a.on{color:var(--ink);border-color:var(--acc);font-weight:500}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
 .prev{background:#2a2730;border-radius:14px;padding:16px;position:sticky;top:20px}
@@ -120,6 +122,7 @@ nav.side a.qrlink{margin-top:10px;border:1px dashed #ffffff33}
 tr.off td{opacity:.5}.ph .tags span.pend{background:var(--acc)}
 body[data-role=viewer] :is(#newEv,#newEv2,#newC,#evEdit,#evEnd,#evReopen,#dSave,#upl,#pEdit,#pHide,#pDel,#rPurge,#rDel,#rEnd,#rRestore,#stSave,#apAll,#pAp,#pRej,[data-a=wa],[data-a=toggle]){display:none!important}
 body[data-role=editor] :is(#rDel){display:none!important}
+body[data-role=viewer] .pitem .acts{display:none}
 .meter{height:14px;background:#ece8e2;border-radius:99px;overflow:hidden;margin:14px 0 8px}.meter div{height:100%;background:var(--ok);border-radius:99px}
 .meter.warn div{background:#d98a00}.meter.crit div{background:#b3261e}
 .warnbar{background:#fff4e0;border:1px solid #f0c98a;color:#6b4400;border-radius:12px;padding:12px 16px;margin-bottom:18px}.warnbar.crit{background:#fde8e6;border-color:#f1aaa3;color:#8a1c14}
@@ -127,6 +130,32 @@ body[data-role=editor] :is(#rDel){display:none!important}
 .opt.on{border-color:var(--acc);background:var(--acc2)}.opt input{margin-top:4px;width:20px;height:20px;flex:none;accent-color:var(--acc)}
 .alert{background:#fff4e0;border-radius:12px;padding:12px 14px;color:#6b4400}.alert.crit{background:#fde8e6;color:#8a1c14}
 h2.danger{color:#b3261e}.danger-zone{border-color:#f1d2cf}
+
+/* ממתינות לאישור */
+.pendbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--acc);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:18px;text-decoration:none;box-shadow:0 6px 20px #e5404f40}
+.pendbar b{font-size:18px}.pendbar .grow{flex:1 1 180px}.pendbar .go{background:#fff;color:var(--acc);border-radius:10px;padding:8px 14px;font-weight:700;white-space:nowrap}
+.pendbar.pulse{animation:pb 1.6s ease-in-out 2}@keyframes pb{50%{transform:scale(1.015);box-shadow:0 8px 28px #e5404f80}}
+.pendsec{border:2px solid var(--acc);background:#fff;border-radius:16px;padding:16px;margin-bottom:20px}
+.pendsec h2{margin:0;font-size:20px;color:var(--acc)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.pitem{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#faf8f5;display:flex;flex-direction:column}
+.pitem img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:zoom-in;background:#e9e6e1}
+.pitem .who{font-size:13px;color:var(--mute);padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}.pitem .acts button{min-height:40px;padding:4px}
+.pitem .ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:500}.pitem .no{color:#b3261e}
+nav.side a{position:relative}.nb{background:var(--acc);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;display:none;place-items:center;margin-inline-start:auto}
+.nb.on{display:inline-grid}
+.kpi.alert-k{background:var(--acc);border-color:var(--acc);color:#fff;cursor:pointer}.kpi.alert-k span{color:#ffe1e4}
+/* פריים ועריכה לפי יעד */
+.lookbox{border:1px solid var(--line);border-radius:14px;padding:14px;margin:4px 0 16px;background:#faf8f5}
+.lkhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.seg{display:inline-flex;background:#ece8e2;border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;min-height:38px;padding:6px 12px;border-radius:9px;font-size:14px;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 3px #0002}
+.seg3{display:flex;margin-bottom:8px}.seg3 button{flex:1}
+.pvlbl{color:#cfcdd4;font-size:13px;text-align:center;margin:0 0 8px}
+/* סרגל עליון בטלפון */
+.mtop{display:none}
 @media print{nav.side,.noprint,.toast,.modal,#editor,.head{display:none!important}.app{display:block}main{padding:0;max-width:none}
   body{background:#fff}.printhead{display:block;margin-bottom:12px}.card,.kpi{border:1px solid #ddd;break-inside:avoid}.kpis{grid-template-columns:repeat(4,1fr)}
   .sheet{grid-template-columns:repeat(6,1fr)}.report .card{margin-bottom:12px}@page{margin:12mm}}
@@ -134,10 +163,30 @@ h2.danger{color:#b3261e}.danger-zone{border-color:#f1d2cf}
 .login .card{width:min(420px,100%)}
 @media(max-width:900px){
   .app{grid-template-columns:1fr}
+  .mtop{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:9;background:var(--dark);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
+  .mtop .brand{margin:0;font-size:18px;flex:1}.mtop a,.mtop button{color:#cfcdd4;background:none;border:1px solid #ffffff22;min-height:36px;padding:4px 10px;border-radius:9px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}
+  main{padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
+  nav.side{padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav.side a{flex:1 1 0;align-items:center;text-align:center;padding:6px 2px;font-size:12px}
+  nav.side a.qrlink{margin-top:0}
+  .nb{position:absolute;top:2px;inset-inline-end:calc(50% - 22px)}
+  h1{font-size:26px}
+  .head{margin-bottom:14px;gap:10px}.head>.row{width:100%}.head>.row>button,.head>.row>a{flex:1 1 0;padding:8px 6px}
+  .tabs{position:sticky;top:calc(52px + env(safe-area-inset-top));background:var(--bg);z-index:5;margin:0 -14px 16px;padding:0 10px}
+  .tabs a{padding:12px 10px}
+  .card{padding:16px}
+  .savebar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));background:#fff;padding:10px 0;margin-bottom:0;z-index:4}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .mcard{padding:18px;border-radius:18px 18px 0 0;align-self:end;max-height:92vh}.modal{padding:0;place-items:end center}
+  #photoM .row button{flex:1 1 40%}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   nav.side{position:fixed;bottom:0;top:auto;height:auto;width:100%;flex-direction:row;padding:6px;z-index:10;justify-content:space-around}
   nav.side .brand,nav.side .foot{display:none}
-  nav.side a{flex-direction:column;gap:2px;font-size:13px;padding:6px 10px}
+  nav.side a{flex-direction:column;gap:2px}
   .split{grid-template-columns:1fr}.prev{position:static}
+  .split>.prev{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:start;padding:12px}.prev .pvlbl{margin:0}
+  .prev #pvL{grid-column:1;grid-row:1}.prev #pvF{grid-column:1;grid-row:2;max-height:26vh;margin:0 auto}.prev .pvlbl:not(#pvL){grid-column:2;grid-row:1}.prev #pvT{grid-column:1/-1;grid-row:3;margin:4px 0 0!important}.prev #pvP{grid-column:2;grid-row:2;max-height:26vh;margin:0 auto}
   #editor{grid-template-columns:1fr;grid-template-rows:50vh 1fr}
   #editor .stage canvas{max-height:calc(50vh - 70px)}
   .two{grid-template-columns:1fr}
@@ -170,9 +219,9 @@ h2.danger{color:#b3261e}.danger-zone{border-color:#f1d2cf}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=7"></script>
-<script src="js/core.js?v=7"></script>
-<script src="js/api.js?v=7"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/core.js?v=8"></script>
+<script src="js/api.js?v=8"></script>
 <script>
 {
 const {$, $$, esc, toast, fmtDate} = Core;
@@ -237,22 +286,45 @@ function loginView(signup) {
     catch (err) { $('#lerr').textContent = 'לא הצלחתי: ' + err.message; } };
 }
 function shell() {
-  root.innerHTML = `<div class="app"><nav class="side"><div class="brand">עמדת צילום</div>
-    <a href="#dash" data-n="dash">▦ <span>סקירה</span></a><a href="#events" data-n="events">◷ <span>אירועים</span></a><a href="#clients" data-n="clients">☺ <span>לקוחות</span></a>${canManage() ? '<a href="#users" data-n="users">⚇ <span>משתמשים</span></a>' : ''}
+  root.innerHTML = `<div class="app"><header class="mtop"><div class="brand">עמדת צילום</div><a href="index.html">לעמדה</a><button id="out2">יציאה</button></header><nav class="side"><div class="brand">עמדת צילום</div>
+    <a href="#dash" data-n="dash">▦ <span>סקירה</span></a><a href="#events" data-n="events">◷ <span>אירועים</span><i class="nb" id="nbPend"></i></a><a href="#clients" data-n="clients">☺ <span>לקוחות</span></a>${canManage() ? '<a href="#users" data-n="users">⚇ <span>משתמשים</span></a>' : ''}
     <a href="#" id="qrOpen" class="qrlink">▣ <span>פתיחה עם QR</span></a>
     <div class="foot"><span>${esc(ME?.display_name || user?.email || '')} · ${ROLES[ROLE]?.[0] || ''}</span><a href="index.html" style="padding:0;color:#cfcdd4">פתיחת העמדה ←</a><button id="out">התנתקות</button></div></nav><main id="main"></main></div>`;
-  $('#out').onclick = async () => { await Api.signOut(); loginView(); };
+  $('#out').onclick = $('#out2').onclick = async () => { await Api.signOut(); loginView(); };
   $('#qrOpen').onclick = e => { e.preventDefault(); qrOpenModal(); };
 }
 async function reload() {
   try { [clients, events] = await Promise.all([Api.clients(), Api.events()]);
     stats = Object.fromEntries((await Api.stats()).map(s => [s.event_id, s]));
-    try { (await Api.sb.from('photos').select('event_id').eq('pending', true)).data?.forEach(r => { if (stats[r.event_id]) stats[r.event_id].awaiting = (stats[r.event_id].awaiting || 0) + 1; }); } catch (e) { } }
+    await loadPending(); }
   catch (e) { toast('שגיאה בטעינה: ' + e.message); }
   try { const rows = await Api.storageUsage(); usage = { total: 0, ev: {} };
     rows.forEach(r => { const b = Number(r.bytes) || 0; usage.total += b; const u = usage.ev[r.event_id] = usage.ev[r.event_id] || { photos: 0, originals: 0 }; u[r.bucket] = (u[r.bucket] || 0) + b; }); }
   catch (e) { usage = null; }
 }
+/* ---- ממתינות לאישור: נבדק כל 30 שניות כדי שיהיה אפשר לאשר מהטלפון בזמן האירוע ---- */
+let pendTotal = 0, curTab = '';
+async function loadPending() {
+  try { const rows = (await Api.sb.from('photos').select('event_id').eq('pending', true)).data || [];
+    Object.values(stats).forEach(x => x.awaiting = 0); rows.forEach(r => { if (stats[r.event_id]) stats[r.event_id].awaiting++; });
+    const before = pendTotal; pendTotal = rows.length; pendBadges(); return pendTotal !== before; } catch (e) { return false; }
+}
+function pendBadges() {
+  const nb = $('#nbPend'); if (nb) { nb.textContent = pendTotal; nb.classList.toggle('on', pendTotal > 0); }
+  if (EV && $('#tbPhotos')) { const n = stats[EV.id]?.awaiting || 0; $('#tbPhotos').textContent = n; $('#tbPhotos').style.display = n ? '' : 'none';
+    const box = $('#pendTop'); if (box) box.innerHTML = pendBar(EV.id); }
+}
+const pendBar = id => { const n = stats[id]?.awaiting || 0, tab = curTab;
+  return n && tab !== 'photos' ? `<a class="pendbar" href="#ev/${id}/photos"><span style="font-size:26px">📸</span><span class="grow"><b>${n === 1 ? 'תמונה אחת ממתינה' : n + ' תמונות ממתינות'} לאישור</b><br><span class="small">אורחים העלו ומחכים שתאשרו לפני שזה עולה למסך ולגלריה</span></span><span class="go">לאישור ←</span></a>` : ''; };
+setInterval(async () => {
+  if (document.hidden || !user || !$('#main')) return;
+  const changed = await loadPending(); if (!changed) return;
+  const [view, , tab] = (location.hash.slice(1) || 'dash').split('/');
+  const idle = !$$('.modal.on').length && !$('#editor').classList.contains('on');
+  if (view === 'ev' && tab === 'photos' && idle) { const y = scrollY; await photosTab($('#tab')); scrollTo(0, y); toast('הגיעו תמונות חדשות לאישור'); }
+  else if (view === 'dash' && idle) dashView($('#main'));
+  else $('#pendTop .pendbar')?.classList.add('pulse');
+}, 30000);
 /* ---- אחסון ---- */
 let usage = null;
 const PLANS = { free: ['חינמית', 1024 ** 3], pro: ['Pro', 100 * 1024 ** 3] };
@@ -279,7 +351,7 @@ function route() {
   const h = location.hash.slice(1) || 'dash', [view, id, tab] = h.split('/');
   $$('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.n === (view === 'ev' ? 'events' : view)));
   const main = $('#main'); if (!main) return; window.scrollTo(0, 0); closeM();
-  if (view === 'ev') return eventView(main, id, tab || 'design');
+  if (view === 'ev') { const e = events.find(x => x.id === id); return eventView(main, id, tab || (e && e.status === 'live' ? 'photos' : 'design')); }
   if (view === 'events') return eventsView(main);
   if (view === 'clients') return clientsView(main);
   if (view === 'users' && canManage()) return usersView(main);
@@ -288,11 +360,13 @@ function route() {
 
 /* ================= סקירה ================= */
 function dashView(main) {
+  curTab = '';
   const all = Object.values(stats), sum = k => all.reduce((s, x) => s + Number(x[k] || 0), 0);
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = events.filter(e => e.status !== 'archived' && e.status !== 'done' && (!e.event_date || e.event_date >= today)).sort((a, b) => (a.event_date || '9') > (b.event_date || '9') ? 1 : -1).slice(0, 5);
   const recent = events.filter(e => stats[e.id]?.photos > 0).slice(0, 8);
   main.innerHTML = `<div class="head"><div class="grow"><h1>סקירה</h1><div class="mute">${events.length} אירועים · ${clients.length} לקוחות</div></div><button class="pri" id="newEv">אירוע חדש</button></div>
+  ${events.filter(e => stats[e.id]?.awaiting).map(e => pendBar(e.id).replace('לאישור</b>', `לאישור</b> · ${esc(e.title)}`)).join('')}
   ${storageBanner()}${storageCard()}
   <div class="kpis">
     <div class="kpi${sum('pending') ? ' hot' : ''}"><b>${sum('pending')}</b><span>ממתינים לשליחה בוואטסאפ</span></div>
@@ -343,17 +417,18 @@ function eventForm(ev) {
 }
 
 /* ================= אירוע ================= */
-let EV = null, S = null, overlay = null, photos = [], requests = [];
+let EV = null, S = null, photos = [], requests = [];
 async function eventView(main, id, tab) {
+  curTab = tab;
   const fresh = events.find(e => e.id === id);
   if (!EV || EV.id !== id || (fresh && fresh.updated_at !== EV.updated_at)) { EV = fresh; if (!EV) { try { EV = await Api.event(id); } catch (e) { main.innerHTML = '<div class="empty">האירוע לא נמצא.</div>'; return; } }
-    S = Core.eventSettings(EV); overlay = null; photos = []; requests = [];
-    if (S.overlay_path) Core.loadImg(Api.publicUrl(S.overlay_path)).then(o => { overlay = o; if (tab === 'design') drawPreviews(); }).catch(() => {}); }
+    S = Core.eventSettings(EV); photos = []; requests = []; lkOut = 'gallery'; }
   const gUrl = Core.galleryUrl('?e=' + EV.slug);
-  main.innerHTML = `<div class="head"><div class="grow"><a href="#events" class="mute small" style="text-decoration:none">→ כל האירועים</a><h1>${esc(EV.title)}</h1>
+  main.innerHTML = `<div class="head"><div class="grow"><a href="#events" class="back">→ כל האירועים</a><h1>${esc(EV.title)}</h1>
       <div class="mute">${[fmtDate(EV.event_date), EV.location, clientName(EV.client_id)].filter(Boolean).map(esc).join(' · ')} <span class="pill ${EV.status}">${STATUS[EV.status]}</span></div></div>
     <div class="row noprint"><button id="evEdit">עריכת פרטים</button><button id="evGal">גלריה ו-QR</button>${EV.status === 'done' || EV.status === 'archived' ? '<button id="evReopen">פתיחה מחדש</button>' : '<button class="pri" id="evEnd">סיום אירוע</button>'}</div></div>
-    <div class="tabs noprint">${[['design', 'עיצוב העמדה'], ['stations', 'עמדות'], ['photos', 'תמונות'], ['send', 'שליחה'], ['report', 'דוח סיום']].map(([k, n]) => `<a href="#ev/${EV.id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'send' && stats[EV.id]?.pending ? ` (${stats[EV.id].pending})` : ''}${k === 'photos' && stats[EV.id]?.awaiting ? ` (${stats[EV.id].awaiting} לאישור)` : ''}</a>`).join('')}</div>
+    <div class="tabs noprint">${[['photos', 'תמונות'], ['stations', 'עמדות'], ['design', 'עיצוב ופריים'], ['send', 'שליחה'], ['report', 'דוח סיום']].map(([k, n]) => `<a href="#ev/${EV.id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'send' && stats[EV.id]?.pending ? `<i class="tb" style="background:var(--ink)">${stats[EV.id].pending}</i>` : ''}${k === 'photos' ? `<i class="tb" id="tbPhotos"${stats[EV.id]?.awaiting ? '' : ' style="display:none"'}>${stats[EV.id]?.awaiting || 0}</i>` : ''}</a>`).join('')}</div>
+    <div id="pendTop" class="noprint">${pendBar(EV.id)}</div>
     <div id="tab"></div>`;
   $('#evEdit').onclick = () => eventForm(EV);
   $('#evGal').onclick = () => galleryModal(gUrl);
@@ -381,49 +456,73 @@ function galleryModal(url) {
 }
 
 /* ---- עיצוב ---- */
-let pvTpl = 'single';
+let pvTpl = 'single', lkOut = 'gallery', OV = {};
+const ovFor = ls => ls.frame === 'custom' && ls.overlay_path ? OV[ls.overlay_path] || null : null;
+async function loadOv() { const need = [...new Set(Object.keys(Core.OUTS).map(o => Core.look(S, o)).filter(l => l.frame === 'custom' && l.overlay_path).map(l => l.overlay_path))];
+  for (const path of need) if (!OV[path]) { try { OV[path] = await Core.loadImg(Api.publicUrl(path)); } catch (e) { } } }
+// היעד שהשדות של הפריים עורכים כרגע: הבסיס (אותו דבר בכל מקום) או מראה של יעד אחד
+const lkTarget = () => S.split ? S.looks[lkOut] : S;
+function ensureLooks() { S.looks = S.looks || {}; for (const o of Object.keys(Core.OUTS)) S.looks[o] = { ...Core.baseLook(S), ...(S.looks[o] || {}) }; }
 function designTab(t) {
+  if (S.split) ensureLooks();
+  const L = S.split ? { ...S, ...S.looks[lkOut] } : { ...S, fx: S.fx || 'guest' };
   t.innerHTML = `<div class="split"><div class="card">
     <div class="fld">כיתוב על התמונות<input id="dTitle" value="${esc(S.title)}"></div>
     <div class="fld">שורה שנייה (תאריך / ברכה)<input id="dSub" value="${esc(S.sub)}"></div>
-    <div class="two"><div class="fld">גופן<select id="dFont">${Core.FONTS.map(f => `<option${S.font === f ? ' selected' : ''}>${f}</option>`).join('')}</select></div>
-      <div class="fld">צבעים<div class="row"><label class="cb"><input type="color" id="dFc" value="${esc(S.fc)}"> מסגרת</label><label class="cb"><input type="color" id="dInk" value="${esc(S.ink)}"> כיתוב</label></div></div></div>
-    <div class="fld">סוג הפריים<select id="dFrame">${Object.entries(Core.FRAMES).map(([k, n]) => `<option value="${k}"${S.frame === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
-    <div class="fld" id="ovW">קובץ פריים PNG (1800×1200 או 1200×1800, חלון שקוף לתמונה)<input type="file" id="dOv" accept="image/png"><span id="ovI" class="small">${S.overlay_path ? 'קובץ קיים ✓' : ''}</span></div>
+    <div class="fld">גופן<select id="dFont">${Core.FONTS.map(f => `<option${S.font === f ? ' selected' : ''}>${f}</option>`).join('')}</select></div>
+    <div class="lookbox">
+      <div class="lkhead"><b>פריים ועריכה</b>
+        <div class="seg" id="lkMode"><button type="button" data-m="0" class="${S.split ? '' : 'on'}">אותו דבר בכל מקום</button><button type="button" data-m="1" class="${S.split ? 'on' : ''}">שונה לכל יעד</button></div></div>
+      ${S.split ? `<div class="seg seg3" id="lkOut">${Object.entries(Core.OUTS).map(([k, n]) => `<button type="button" data-o="${k}" class="${lkOut === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <p class="small mute" style="margin:0 0 12px">${{ print: 'מה שיוצא מהמדפסת (תמונה אחת, וגם הצבעים של תבניות הדפסה).', gallery: 'מה שהאורח רואה בעמדה, ב-QR, ב-AirDrop, בוואטסאפ ובגלריה.', screen: 'מה שמוצג על המסך הגדול באירוע.' }[lkOut]}</p>` : '<p class="small mute" style="margin:0 0 12px">אותו פריים ואותה עריכה בהדפסה, בגלריה ובמסך.</p>'}
+      <div class="fld">סוג הפריים<select id="dFrame">${Object.entries(Core.FRAMES).map(([k, n]) => `<option value="${k}"${L.frame === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="fld" id="ovW">קובץ פריים PNG (1800×1200 או 1200×1800, חלון שקוף לתמונה)<input type="file" id="dOv" accept="image/png"><span id="ovI" class="small">${L.overlay_path ? 'קובץ קיים ✓' : ''}</span></div>
+      <div class="two"><div class="fld">צבעים<div class="row"><label class="cb"><input type="color" id="dFc" value="${esc(L.fc)}"> מסגרת</label><label class="cb"><input type="color" id="dInk" value="${esc(L.ink)}"> כיתוב</label></div></div>
+        <div class="fld">עריכה<select id="dFx"><option value="guest"${L.fx === 'guest' ? ' selected' : ''}>מה שהאורח בחר</option>${Object.entries(Core.PRESETS).map(([k, x]) => `<option value="${k}"${L.fx === k ? ' selected' : ''}>תמיד ${x.name}</option>`).join('')}</select></div></div>
+    </div>
     <div class="fld">פילטרים שהאורחים יכולים לבחור</div><div class="fgrid" id="dFil"></div>
     <div class="fld" style="margin-top:14px">תבניות הדפסה</div><div class="row" id="dTpl">${Object.entries(Core.TPLS).map(([k, x]) => `<label class="cb"><input type="checkbox" value="${k}"${S.tpls.includes(k) ? ' checked' : ''}> ${x.name}</label>`).join('')}</div>
     <div class="two" style="margin-top:14px"><div class="fld">טיימר<select id="dTimer">${[3, 5, 10].map(n => `<option value="${n}"${S.timer == n ? ' selected' : ''}>${n} שניות</option>`).join('')}</select></div>
       <div class="fld">רווח בין תמונות ברצף<select id="dGap">${[1, 2, 3].map(n => `<option value="${n}"${S.gap == n ? ' selected' : ''}>${n} שניות</option>`).join('')}</select></div></div>
     <div class="row" style="margin-bottom:16px"><label class="cb"><input type="checkbox" id="dBurst"${S.burst ? ' checked' : ''}> 3 תמונות ברצף</label><label class="cb"><input type="checkbox" id="dAlbum"${S.album ? ' checked' : ''}> בחירה מהאלבום</label><label class="cb"><input type="checkbox" id="dLater"${S.later ? ' checked' : ''}> "שלחו לי אחר כך"</label></div>
-    <div class="row"><button class="pri" id="dSave">שמירה</button><span class="mute small">בעמדה: ⚙ ← "רענון העיצוב מהענן"</span></div>
+    <div class="row savebar"><button class="pri" id="dSave">שמירה</button><span class="mute small">העמדות מתעדכנות לבד תוך 2 דקות, או ⚙ ← "רענון העיצוב"</span></div>
   </div>
-  <div class="prev"><canvas id="pvF"></canvas><div class="chips" id="pvT" style="justify-content:center;margin-bottom:10px">${Object.entries(Core.TPLS).map(([k, x]) => `<button class="chip${pvTpl === k ? ' on' : ''}" data-k="${k}">${x.name}</button>`).join('')}</div><canvas id="pvP"></canvas></div></div>`;
+  <div class="prev"><div class="pvlbl" id="pvL"></div><canvas id="pvF"></canvas><div class="pvlbl">הדפסה</div><div class="chips" id="pvT" style="justify-content:center;margin-bottom:10px">${Object.entries(Core.TPLS).map(([k, x]) => `<button class="chip${pvTpl === k ? ' on' : ''}" data-k="${k}">${x.name}</button>`).join('')}</div><canvas id="pvP"></canvas></div></div>`;
   const fil = $('#dFil'), small = Core.shrink(Core.samples[0], 220);
   for (const [k, p] of Object.entries(Core.PRESETS)) { const l = document.createElement('label'); l.className = 'fopt' + (S.filters.includes(k) ? ' on' : '');
     l.innerHTML = `<input type="checkbox" value="${k}"${S.filters.includes(k) ? ' checked' : ''}>`; l.append(Core.applyFx(small, Core.presetAdj(k)));
     const s = document.createElement('span'); s.textContent = p.name; l.append(s); fil.append(l); }
   fil.onchange = e => e.target.closest('.fopt').classList.toggle('on', e.target.checked);
   t.oninput = t.onchange = e => { if (e.target.id !== 'dOv') { readDesign(); drawPreviews(); } };
+  $('#lkMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; readDesign(); const split = b.dataset.m === '1'; if (split === !!S.split) return;
+    if (split) { S.split = true; ensureLooks(); lkOut = 'gallery'; }
+    else { const g = Core.look(S, 'gallery'); Object.assign(S, { split: false, frame: g.frame, fc: g.fc, ink: g.ink, overlay_path: g.overlay_path, fx: g.fx }); }
+    designTab(t); };
+  $('#lkOut') && ($('#lkOut').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; readDesign(); lkOut = b.dataset.o; designTab(t); });
   $('#pvT').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pvTpl = b.dataset.k; $$('#pvT .chip').forEach(x => x.classList.toggle('on', x === b)); drawPreviews(); } };
   $('#dOv').onchange = async e => { const f = e.target.files[0]; if (!f) return; busy(true, 'מעלה את הפריים…');
-    try { S.overlay_path = await Api.uploadOverlay(EV, f); overlay = await Core.bmp(f); $('#ovI').textContent = `נטען ✓ (${overlay.width}×${overlay.height}) · לא לשכוח לשמור`; drawPreviews(); }
+    try { const path = await Api.uploadOverlay(EV, f); lkTarget().overlay_path = path; OV[path] = await Core.bmp(f); $('#ovI').textContent = `נטען ✓ (${OV[path].width}×${OV[path].height}) · לא לשכוח לשמור`; drawPreviews(); }
     catch (err) { toast('ההעלאה נכשלה: ' + err.message); } busy(false); };
   $('#dSave').onclick = async () => { readDesign(); busy(true, 'שומר…');
-    try { EV = await Api.saveEvent({ id: EV.id, settings: S }); S = Core.eventSettings(EV); await reload(); toast('העיצוב נשמר'); } catch (err) { toast('שגיאה: ' + err.message); } busy(false); };
-  drawPreviews();
+    try { EV = await Api.saveEvent({ id: EV.id, settings: Core.withVariant(S) }); S = Core.eventSettings(EV); await reload(); toast('העיצוב נשמר'); } catch (err) { toast('שגיאה: ' + err.message); } busy(false); };
+  loadOv().then(drawPreviews); drawPreviews();
 }
 function readDesign() {
-  Object.assign(S, { title: $('#dTitle').value, sub: $('#dSub').value, font: $('#dFont').value, fc: $('#dFc').value, ink: $('#dInk').value, frame: $('#dFrame').value,
+  Object.assign(S, { title: $('#dTitle').value, sub: $('#dSub').value, font: $('#dFont').value,
     filters: $$('#dFil input:checked').map(i => i.value), tpls: $$('#dTpl input:checked').map(i => i.value), timer: +$('#dTimer').value, gap: +$('#dGap').value,
     burst: $('#dBurst').checked, album: $('#dAlbum').checked, later: $('#dLater').checked });
+  Object.assign(lkTarget(), { frame: $('#dFrame').value, fc: $('#dFc').value, ink: $('#dInk').value, fx: $('#dFx').value });
   if (!S.filters.length) S.filters = ['original']; if (!S.tpls.length) S.tpls = ['single'];
-  $('#ovW').style.display = S.frame === 'custom' ? '' : 'none';
+  $('#ovW').style.display = $('#dFrame').value === 'custom' ? '' : 'none';
 }
 let pvTok = 0;
 async function drawPreviews() {
-  if (!$('#pvF')) return; const tok = ++pvTok; $('#ovW').style.display = S.frame === 'custom' ? '' : 'none'; await Core.loadFont(S.font); if (tok !== pvTok) return;
-  const f = Core.frameIt(Core.samples[0], S, overlay), a = $('#pvF'); a.width = f.width / 2; a.height = f.height / 2; a.getContext('2d').drawImage(f, 0, 0, a.width, a.height);
-  const pg = Core.drawPage(pvTpl, pvTpl === 'single' ? [f] : Core.samples.slice(0, Core.TPLS[pvTpl].n), S), b = $('#pvP'); b.width = pg.width / 3; b.height = pg.height / 3; b.getContext('2d').drawImage(pg, 0, 0, b.width, b.height);
+  if (!$('#pvF')) return; const tok = ++pvTok; $('#ovW').style.display = $('#dFrame').value === 'custom' ? '' : 'none'; await Core.loadFont(S.font); if (tok !== pvTok) return;
+  const out = S.split ? lkOut : 'gallery', L = Core.look(S, out), pl = Core.look(S, 'print');
+  $('#pvL').textContent = S.split ? Core.OUTS[out] : 'בכל מקום';
+  const f = Core.frameIt(Core.applyLook(Core.samples[0], L, 'original'), L, ovFor(L)), a = $('#pvF'); a.width = f.width / 2; a.height = f.height / 2; a.getContext('2d').drawImage(f, 0, 0, a.width, a.height);
+  const pf = pvTpl === 'single' ? [Core.frameIt(Core.applyLook(Core.samples[0], pl, 'original'), pl, ovFor(pl))] : Core.samples.slice(0, Core.TPLS[pvTpl].n).map(x => Core.applyLook(x, pl, 'original'));
+  const pg = Core.drawPage(pvTpl, pf, pl), b = $('#pvP'); b.width = pg.width / 3; b.height = pg.height / 3; b.getContext('2d').drawImage(pg, 0, 0, b.width, b.height);
 }
 
 /* ---- תמונות ---- */
@@ -431,21 +530,34 @@ let phFilter = 'all';
 async function photosTab(t) {
   t.innerHTML = '<div class="empty">טוען תמונות…</div>';
   try { photos = await Api.photos(EV.id); await loadOrigUrls(photos); } catch (e) { t.innerHTML = `<div class="empty">שגיאה: ${esc(e.message)}</div>`; return; }
-  const awaiting = photos.filter(p => p.pending).length;
-  const list = photos.filter(p => phFilter === 'all' || (phFilter === 'edited' ? p.edited_path : phFilter === 'hidden' ? p.hidden : phFilter === 'pending' ? p.pending : phFilter === 'guest' ? p.source === 'guest' : phFilter.startsWith('st:') ? (p.station || 'main') === phFilter.slice(3) : true));
+  const pend = photos.filter(p => p.pending), awaiting = pend.length;
+  if (phFilter === 'pending') phFilter = 'all';
+  const list = photos.filter(p => phFilter === 'all' ? !p.pending : (phFilter === 'edited' ? p.edited_path : phFilter === 'hidden' ? p.hidden : phFilter === 'pending' ? p.pending : phFilter === 'guest' ? p.source === 'guest' : phFilter.startsWith('st:') ? (p.station || 'main') === phFilter.slice(3) : true));
   const stations = [...new Set(photos.filter(p => p.source !== 'guest').map(p => p.station || 'main'))];
-  t.innerHTML = `<div class="row" style="margin-bottom:14px"><div class="chips" id="phf">${[['all', `הכל (${photos.length})`], ...(awaiting ? [['pending', `ממתינות לאישור (${awaiting})`]] : []), ...(photos.some(p => p.source === 'guest') ? [['guest', 'מהאורחים']] : []), ...(stations.length > 1 ? stations.map(x => ['st:' + x, STATIONS[x] || x]) : []), ['edited', 'ערוכות'], ['hidden', 'מוסתרות']].map(([k, n]) => `<button class="chip${phFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
+  t.innerHTML = `${awaiting ? `<section class="pendsec"><div class="row" style="justify-content:space-between"><h2>📸 ממתינות לאישור (${awaiting})</h2><button class="pri" id="apAll">לאשר את כל ${awaiting}</button></div>
+      <p class="small mute" style="margin:6px 0 0">אורחים העלו את אלה. רק אחרי אישור הן עולות למסך ולגלריה. לחיצה על תמונה מגדילה אותה.</p>
+      <div class="pgrid" id="pgrid">${pend.map(p => `<div class="pitem" data-id="${p.id}"><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><div class="who">${esc(p.guest_name || 'אורח')} · ${new Date(p.created_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</div>
+        <div class="acts"><button class="ok" data-a="ok">✓ אישור</button><button class="no" data-a="no">✕ דחייה</button></div></div>`).join('')}</div></section>` : ''}
+    <div class="row" style="margin-bottom:14px"><div class="chips" id="phf">${[['all', `הכל (${photos.length - awaiting})`], ...(photos.some(p => p.source === 'guest') ? [['guest', 'מהאורחים']] : []), ...(stations.length > 1 ? stations.map(x => ['st:' + x, STATIONS[x] || x]) : []), ['edited', 'ערוכות'], ['hidden', 'מוסתרות']].map(([k, n]) => `<button class="chip${phFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
     <div style="flex:1"></div><label class="chip" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px">העלאת תמונות<input type="file" id="upl" accept="image/*" multiple hidden></label><button id="zip"${photos.length ? '' : ' disabled'}>הורדת הכל (ZIP)</button></div>
     ${list.length ? `<div class="grid" id="grid">${list.map(p => `<button class="ph${p.hidden ? ' hid' : ''}" data-id="${p.id}"><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><div class="tags">${p.pending ? '<span class="pend">לאישור</span>' : ''}${p.source === 'guest' ? `<span>${esc(p.guest_name || 'אורח')}</span>` : ''}${p.edited_path ? '<span>ערוך</span>' : ''}${p.hidden ? '<span>מוסתר</span>' : ''}${p.filter && p.filter !== 'original' ? `<span>${esc(Core.PRESETS[p.filter]?.name || p.filter)}</span>` : ''}</div></button>`).join('')}</div>`
       : `<div class="card empty">${photos.length ? 'אין תמונות בסינון הזה.' : 'עוד אין תמונות. הן יופיעו כאן ברגע שהעמדה מעלה אותן.'}</div>`}`;
-  if (phFilter === 'pending' && awaiting) t.querySelector('#grid')?.insertAdjacentHTML('beforebegin', `<div class="row" style="margin-bottom:12px"><button class="pri" id="apAll">לאשר את כל ${awaiting}</button><span class="mute small">אחרי אישור הן מופיעות במסך ובגלריה.</span></div>`);
-  $('#apAll') && ($('#apAll').onclick = async () => { busy(true, 'מאשר…'); try { for (const p of photos.filter(x => x.pending)) await Api.updatePhoto(p.id, { pending: false }); } catch (e) { toast(e.message); } busy(false); await reload(); photosTab(t); });
+  const afterPend = async msg => { await loadPending(); const y = scrollY; await photosTab(t); scrollTo(0, y); if (msg) toast(msg); };
+  $('#apAll') && ($('#apAll').onclick = async () => { busy(true, 'מאשר…'); try { await Api.sb.from('photos').update({ pending: false }).in('id', pend.map(p => p.id)).then(r => { if (r.error) throw r.error; }); } catch (e) { toast(e.message); } busy(false); afterPend('אושרו ' + awaiting); });
+  $('#pgrid') && ($('#pgrid').onclick = async e => { const it = e.target.closest('.pitem'); if (!it) return; const p = photos.find(x => x.id === it.dataset.id); const b = e.target.closest('[data-a]');
+    if (!b) return photoModal(p, t);
+    if (b.dataset.a === 'no' && !twice('rej' + p.id, 'לחצו שוב על "דחייה" כדי למחוק את התמונה')) return;
+    b.disabled = true; it.style.opacity = .5;
+    try { if (b.dataset.a === 'ok') await Api.updatePhoto(p.id, { pending: false }); else await Api.deletePhoto(p); afterPend(b.dataset.a === 'ok' ? 'אושרה ✓' : 'נמחקה'); }
+    catch (err) { b.disabled = false; it.style.opacity = 1; toast('שגיאה: ' + err.message); } });
   $('#phf').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { phFilter = b.dataset.f; photosTab(t); } };
   $('#grid') && ($('#grid').onclick = e => { const b = e.target.closest('.ph'); if (b) photoModal(photos.find(p => p.id === b.dataset.id), t); });
   $('#zip').onclick = () => zipAll(list);
-  $('#upl').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; busy(true, `מעלה ${fs.length} תמונות…`); await Core.loadFont(S.font);
+  $('#upl').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; busy(true, `מעלה ${fs.length} תמונות…`); await Core.loadFont(S.font); await loadOv();
     for (const f of fs) { try { const raw = Core.shrink(await Core.bmp(f)); const id = Core.uuid();
-      await Api.outbox.addPhoto(EV.workspace_id, EV.id, { id, source: 'upload', filter: 'original', width: raw.width, height: raw.height }, await Core.toBlob(raw, .9), await Core.toBlob(Core.frameIt(raw, S, overlay))); } catch (err) { } }
+      const g = Core.look(S, 'gallery'), sc = Core.look(S, 'screen');
+      await Api.outbox.addPhoto(EV.workspace_id, EV.id, { id, source: 'upload', filter: 'original', width: raw.width, height: raw.height }, await Core.toBlob(raw, .9), await Core.toBlob(Core.frameIt(Core.applyLook(raw, g, 'original'), g, ovFor(g))),
+        Core.screenVariant(S) ? await Core.toBlob(Core.frameIt(Core.applyLook(raw, sc, 'original'), sc, ovFor(sc)), .85) : null); } catch (err) { } }
     await Api.outbox.flush(); busy(false); if (Api.outbox.pending) toast('חלק מהתמונות עוד לא עלו: ' + Api.outbox.lastError); await reload(); photosTab(t); };
 }
 async function zipAll(list, originals) {
@@ -512,7 +624,7 @@ $('#eReset').onclick = () => { E.preset = 'original'; E.adj = { ...Core.ADJ }; E
 const renderFull = () => Core.applyFx(Core.geometry(E.full, E.geo), E.adj);
 $('#eDlRaw').onclick = async () => { busy(true, 'מכין…'); dl(await Core.toBlob(renderFull(), .95), E.p.id.slice(0, 8) + '-edited.jpg'); busy(false); };
 $('#eSave').onclick = async () => { busy(true, 'שומר את הגרסה הערוכה…');
-  try { await Core.loadFont(S.font); const blob = await Core.toBlob(E.p.source === 'guest' ? renderFull() : Core.frameIt(renderFull(), S, overlay));
+  try { await Core.loadFont(S.font); await loadOv(); const g = Core.look(S, 'gallery'); const blob = await Core.toBlob(E.p.source === 'guest' ? renderFull() : Core.frameIt(renderFull(), g, ovFor(g)));
     const isOrig = E.preset === 'original' && C_isPlain(E.geo) && Core.isIdentity(E.adj);
     const row = isOrig ? await Api.resetEdit(E.p) : await Api.saveEdit(E.p, blob, { preset: E.preset, adj: E.adj, geo: E.geo });
     Object.assign(E.p, row); const t = E.t; $('#editor').classList.remove('on'); E = null; busy(false); toast(isOrig ? 'חזר למקור' : 'נשמר. המקור לא השתנה'); photosTab(t);
@@ -629,11 +741,11 @@ function purgeModal(list) {
 }
 async function restoreFramed(list) {
   const todo = list.filter(p => !p.framed_path && p.original_path); if (!todo.length) return toast('אין מה לשחזר');
-  busy(true, 'יוצר מחדש…'); await Core.loadFont(S.font); let i = 0, fail = 0;
+  busy(true, 'יוצר מחדש…'); await Core.loadFont(S.font); await loadOv(); const g = Core.look(S, 'gallery'); let i = 0, fail = 0;
   for (const p of todo) { i++; $('#busyT').textContent = `יוצר מחדש ${i} מתוך ${todo.length}…`;
     try { const orig = Core.shrink(await Core.loadImg(await Api.originalUrl(p.original_path)), 2400), es = p.edit_settings;
-      const src = es ? Core.applyFx(Core.geometry(orig, es.geo || {}), es.adj || {}) : p.filter && p.filter !== 'original' ? Core.applyFx(orig, Core.presetAdj(p.filter)) : orig;
-      await Api.saveFramed(p, await Core.toBlob(Core.frameIt(src, S, overlay))); } catch (e) { fail++; } }
+      const src = es ? Core.applyFx(Core.geometry(orig, es.geo || {}), es.adj || {}) : Core.applyLook(orig, g, p.filter);
+      await Api.saveFramed(p, await Core.toBlob(Core.frameIt(src, g, ovFor(g)))); } catch (e) { fail++; } }
   try { if (!fail) EV = await Api.saveEvent({ id: EV.id, settings: { ...S, framed_purged: false } }); S = Core.eventSettings(EV); } catch (e) { }
   await reload(); busy(false); toast(fail ? `${fail} תמונות לא שוחזרו, אפשר לנסות שוב` : 'התמונות בפריים חזרו, והגלריה עובדת שוב'); route();
 }
@@ -697,7 +809,7 @@ async function stationsTab(t) {
     const c = e.target.closest('[data-copy]'); if (c) return navigator.clipboard.writeText(c.dataset.copy).then(() => toast('הקישור הועתק'), () => toast(c.dataset.copy));
     if (e.target.closest('[data-card]')) return tableCard(pageUrl('u.html', EV.slug));
   };
-  $('#stSave').onclick = async () => { const settings = { ...S, guest_uploads: $('#gU').checked, moderate: $('#gM').checked, screen: { interval: +$('#sI').value, source: $('#sSrc').value, qr: $('#sQ').checked } };
+  $('#stSave').onclick = async () => { const settings = { ...S, guest_uploads: $('#gU').checked, moderate: $('#gM').checked, screen: { ...(S.screen || {}), interval: +$('#sI').value, source: $('#sSrc').value, qr: $('#sQ').checked, variant: Core.screenVariant(S) } };
     try { EV = await Api.saveEvent({ id: EV.id, settings }); S = Core.eventSettings(EV); await reload(); toast('נשמר'); stationsTab(t); } catch (err) { toast('שגיאה: ' + err.message); } };
   const loadQ = async () => { const box = $('#pq'); if (!box) return;
     try { const jobs = await Api.printJobs(EV.id); const q = jobs.filter(j => j.status === 'queued');

@@ -122,6 +122,10 @@ video.mir{transform:scaleX(-1)}
 .tabs button{flex:none;min-height:42px;padding:6px 16px;background:none;color:var(--mute)}
 .tabs button.sel{background:var(--panel2);color:var(--ink)}
 .sec{display:none}.sec.on{display:block}
+.lkrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.lkrow canvas{width:150px;border-radius:6px;display:block;background:#000}.lkrow b{display:block;margin-bottom:6px}
+.lkrow .two{gap:8px}.lkrow .fld{margin-bottom:6px}
+@media(max-width:560px){.lkrow{grid-template-columns:1fr}.lkrow canvas{width:100%}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{background:#0f0f12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:14px;margin:4px 0 12px}
 .qbadge{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-start:16px;background:var(--acc);color:#fff;font-weight:700;border-radius:99px;min-height:44px;padding:8px 18px;box-shadow:0 6px 20px #0006}
@@ -253,7 +257,7 @@ video.mir{transform:scaleX(-1)}
 
 <div class="modal" id="settings"><div class="card">
   <div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">הגדרות העמדה</h2><button class="pri" id="sSave">שמירה</button><button data-close>סגירה</button></div>
-  <div class="tabs" id="sTabs"><button data-t="ev" class="sel">אירוע</button><button data-t="cam">מצלמה</button><button data-t="pr">מדפסת</button><button data-t="gen">כללי</button></div>
+  <div class="tabs" id="sTabs"><button data-t="ev" class="sel">אירוע</button><button data-t="cam">מצלמה</button><button data-t="look">פריים ועריכה</button><button data-t="pr">מדפסת</button><button data-t="gen">כללי</button></div>
   <div class="sec on" data-s="ev">
     <p style="margin:0 0 4px;font-size:20px" id="sEvName"></p>
     <div class="fld" style="max-width:320px">סוג העמדה<select id="sStation"><option value="main">עמדה עם מדפסת</option><option value="mobile">עמדה ניידת</option></select></div><p class="mute" id="sSync" style="margin:0 0 12px"></p>
@@ -266,6 +270,12 @@ video.mir{transform:scaleX(-1)}
     <div class="row" style="justify-content:flex-start;margin:0 0 14px"><button id="camRefresh">חיפוש מצלמות</button></div>
     <label class="cb fld"><input type="checkbox" id="sMirror"> תמונת מראה (כמו סלפי)</label>
     <div class="note">מצלמה חיצונית: באייפד (iPadOS 17 ומעלה) ובמק מחברים מצלמת USB ולוחצים "חיפוש מצלמות". מצלמת DSLR צריכה מצב וובקאם או כרטיס לכידה.</div>
+  </div>
+  <div class="sec" data-s="look">
+    <div class="fld" style="max-width:420px">איך התמונות נראות<select id="lkMode"><option value="0">אותו פריים ועריכה בכל מקום</option><option value="1">שונה לכל יעד (הדפסה / גלריה / מסך)</option></select></div>
+    <div id="lkRows"></div>
+    <p class="mute" id="lkInfo" style="margin:6px 0 12px"></p>
+    <div class="row" style="justify-content:flex-start"><button class="pri" id="lkSave">שמירת המראה</button><button id="lkReset" style="display:none">חזרה להגדרות מהענן</button></div>
   </div>
   <div class="sec" data-s="pr">
     <label class="cb fld"><input type="checkbox" id="sPrint"> יש מדפסת מחוברת לעמדה (אם לא מסומן, כפתור ההדפסה לא מופיע)</label>
@@ -287,9 +297,9 @@ video.mir{transform:scaleX(-1)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="js/config.js?v=7"></script>
-<script src="js/core.js?v=7"></script>
-<script src="js/api.js?v=7"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/core.js?v=8"></script>
+<script src="js/api.js?v=8"></script>
 <script>
 {
 const {$, $$, esc, sleep, toast} = Core;
@@ -297,7 +307,10 @@ const {$, $$, esc, sleep, toast} = Core;
 const DEV_DEF={cam:'',mirror:true,print:false,paper:'4x6',margin:0,max:3,pin:'',idle:90,station:''};
 let D;try{D={...DEV_DEF,...JSON.parse(localStorage.getItem('booth.device')||'{}')}}catch(e){D={...DEV_DEF}}
 const saveD=()=>{try{localStorage.setItem('booth.device',JSON.stringify(D))}catch(e){}};
-let EV=null,S=Core.eventSettings(null),overlay=null,WS=null;
+let EV=null,S=Core.eventSettings(null),WS=null,OVL={};
+const LK=o=>Core.look(S,o),ovFor=ls=>ls.frame==='custom'&&ls.overlay_path?OVL[ls.overlay_path]||null:null;
+// שינויים במראה שנשמרו רק במכשיר הזה (כשאין הרשאה לשמור בענן)
+const withLocal=s=>{const o=D.looksLocal&&EV&&D.looksLocal.ev===EV.id?D.looksLocal:null;return o?{...s,split:o.split,looks:o.looks}:s};
 try{const c=JSON.parse(localStorage.getItem('booth.event')||'null');if(c){EV=c.ev;WS=c.ws}}catch(e){}
 
 /* ---------- מסכים ---------- */
@@ -337,15 +350,17 @@ async function showPicker(){show('pick');const box=$('#picks');box.innerHTML='<d
     box.onclick=async ev=>{const b=ev.target.closest('.pick');if(!b)return;await pickEvent(evs.find(x=>x.id===b.dataset.id))};
   }catch(err){box.innerHTML='';const p=document.createElement('p');p.className='mute';p.textContent='לא הצלחתי לטעון אירועים ('+err.message+').';box.append(p)}}
 $('#pickRefresh').onclick=showPicker;
-async function useEvent(e,quiet){EV=e;S=Core.eventSettings(e);WS=e.workspace_id||WS;
+async function useEvent(e,quiet){EV=e;S=withLocal(Core.eventSettings(e));WS=e.workspace_id||WS;
   try{localStorage.setItem('booth.event',JSON.stringify({ev:e,ws:WS}))}catch(err){}
-  overlay=null;if(S.frame==='custom'&&S.overlay_path){try{overlay=await Core.loadImg(Api.publicUrl(S.overlay_path))}catch(err){if(!quiet)toast('לא הצלחתי לטעון את קובץ הפריים')}}
+  await loadOverlays(quiet);
   applyEvent()}
 async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.id);
   if(e.status==='done'||e.status==='archived'){if(!session){EV=null;localStorage.removeItem('booth.event');toast('האירוע הסתיים');showPicker()}return}
   await useEvent(e,quiet);if(!quiet)toast('העיצוב עודכן')}catch(err){
   if(/rows|not found/i.test(err.message)&&navigator.onLine){if(!session){EV=null;localStorage.removeItem('booth.event');toast('האירוע נמחק');showPicker()}return}
   if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
+async function loadOverlays(quiet){const need=[...new Set(Object.keys(Core.OUTS).map(LK).filter(l=>l.frame==='custom'&&l.overlay_path).map(l=>l.overlay_path))];
+  for(const path of need)if(!OVL[path]){try{OVL[path]=await Core.loadImg(Api.publicUrl(path))}catch(err){if(!quiet)toast('לא הצלחתי לטעון את קובץ הפריים')}}}
 function applyEvent(){$('#evTitle').textContent=S.title||EV?.title||'';$('#evSub').textContent=S.sub||'';$('#goAlbum').style.display=S.album?'':'none';
   $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print&&D.station!=='mobile'?'':'none';$('#tQueue').style.display=D.station==='mobile'?'':'none';pollQueue();$('#tLater').style.display=S.later?'':'none';
   Core.loadFont(S.font);buildFilterThumbs()}
@@ -371,9 +386,11 @@ function grab(){const[cv,c]=Core.mk(vid.videoWidth,vid.videoHeight);if(D.mirror)
 /* ---------- תמונות של הסשן ---------- */
 let session=null,shots=[],sel=new Set(),lastBatch=[],viewId=null,burstN=1,busy=false;
 const P=id=>shots.find(p=>p.id===id);
-async function render(p){const src=p.filter&&p.filter!=='original'?Core.applyFx(p.raw,Core.presetAdj(p.filter)):p.raw;
-  const blob=await Core.toBlob(Core.frameIt(src,S,overlay));if(p.url)URL.revokeObjectURL(p.url);p.framed=blob;p.url=URL.createObjectURL(blob)}
-function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height,station:D.station||'main'},p.original,p.framed)}
+// גלריה ושיתוף = מה שהאורח רואה; למסך נוצר קובץ נפרד רק אם המראה שלו שונה
+async function render(p){const g=LK('gallery');
+  const blob=await Core.toBlob(Core.frameIt(Core.applyLook(p.raw,g,p.filter),g,ovFor(g)));if(p.url)URL.revokeObjectURL(p.url);p.framed=blob;p.url=URL.createObjectURL(blob);
+  if(Core.screenVariant(S)){const sc=LK('screen');p.screen=await Core.toBlob(Core.frameIt(Core.applyLook(p.raw,sc,p.filter),sc,ovFor(sc)),.85)}else p.screen=null}
+function queue(p){Api.outbox.addPhoto(WS,EV.id,{id:p.id,session_id:session,source:p.source,filter:p.filter,width:p.raw.width,height:p.raw.height,station:D.station||'main'},p.original,p.framed,p.screen)}
 async function addShot(src,source){const raw=Core.shrink(src);const p={id:Core.uuid(),raw,source,filter:S.filters.includes(defFilter)?defFilter:'original',original:await Core.toBlob(raw,.9)};
   await render(p);shots.push(p);queue(p);return p.id}
 let defFilter='original';
@@ -404,7 +421,7 @@ $('#sysCam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 function gotBatch(ids){if(!ids.length)return;lastBatch=ids;ids.forEach(id=>sel.add(id));viewId=ids[0];renderResult(true);show('result')}
 let thumbs={};
 function buildFilterThumbs(){thumbs={};const base=Core.shrink(Core.samples[0],160);for(const k of S.filters){thumbs[k]=Core.applyFx(base,Core.presetAdj(k))}}
-function renderFilters(){const p=P(viewId);const box=$('#filters');const show=S.filters.length>1;box.style.display=show?'flex':'none';$('#allF').style.display=show&&shots.length>1?'':'none';if(!show||!p)return;
+function renderFilters(){const p=P(viewId);const box=$('#filters');const show=S.filters.length>1&&Core.guestPicks(S);box.style.display=show?'flex':'none';$('#allF').style.display=show&&shots.length>1?'':'none';if(!show||!p)return;
   // תמונה ממוזערת של התמונה עצמה בכל פילטר
   const small=Core.shrink(p.raw,140);box.innerHTML='';
   for(const k of S.filters){const b=document.createElement('button');b.className='flt'+(p.filter===k?' sel':'');b.dataset.k=k;
@@ -463,10 +480,10 @@ $('#pPick').onclick=e=>{const b=e.target.closest('.th');if(!b)return;const id=b.
 $('#pTpl').onclick=e=>{const b=e.target.closest('.chip');if(b){pT=b.dataset.k;printUpd()}};
 $('#cMinus').onclick=()=>{copies=Math.max(1,copies-1);printUpd(true)};
 $('#cPlus').onclick=()=>{copies=Math.min(D.max,copies+1);printUpd(true)};
-async function buildPages(t,list){const n=Core.TPLS[t].n,out=[];
-  if(t==='single'){for(const p of list)out.push(Core.drawPage(t,[await Core.bmp(p.framed)],S,D.paper,D.margin));return out}
-  const imgs=list.map(p=>p.filter&&p.filter!=='original'?Core.applyFx(p.raw,Core.presetAdj(p.filter)):p.raw);
-  for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);out.push(Core.drawPage(t,g,S,D.paper,D.margin))}return out}
+async function buildPages(t,list){const n=Core.TPLS[t].n,out=[],pl=LK('print'),same=Core.sameLook(pl,LK('gallery'));
+  if(t==='single'){for(const p of list)out.push(Core.drawPage(t,[same?await Core.bmp(p.framed):Core.frameIt(Core.applyLook(p.raw,pl,p.filter),pl,ovFor(pl))],pl,D.paper,D.margin));return out}
+  const imgs=list.map(p=>Core.applyLook(p.raw,pl,p.filter));
+  for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);out.push(Core.drawPage(t,g,pl,D.paper,D.margin))}return out}
 let prevTok=0;
 async function printUpd(onlyCount){$$('#pTpl .chip').forEach(b=>b.classList.toggle('sel',b.dataset.k===pT));$('#cNum').textContent=copies;
   $('#cPlus').disabled=copies>=D.max;$('#cMinus').disabled=copies<=1;const list=chosen().filter(p=>pSel.has(p.id));$('#doPrint').disabled=!list.length;
@@ -512,10 +529,12 @@ $('#qList').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;
   if(b.dataset.a==='cancel'){if(!confirmTwice('qc'+j.id,'לחצו שוב כדי לבטל את ההדפסה'))return;await Api.updatePrintJob(j.id,{status:'cancelled'}).catch(()=>{});return pollQueue()}
   b.disabled=true;b.textContent='מכין…';
   try{const ps=j.photo_ids.map(id=>qPhotos[id]).filter(Boolean);if(!ps.length)throw new Error('התמונות עוד לא עלו');await Core.loadFont(S.font);
-    const n=Core.TPLS[j.tpl]?.n||1,pages=[];
-    if(j.tpl==='single'||n===1){for(const p of ps)pages.push(Core.drawPage('single',[await Core.loadImg(Api.publicUrl(p.edited_path||p.framed_path))],S,D.paper,D.margin))}
-    else{const imgs=[];for(const p of ps){let im;try{im=Core.shrink(await Core.loadImg(await Api.originalUrl(p.original_path)));if(p.filter&&p.filter!=='original')im=Core.applyFx(im,Core.presetAdj(p.filter))}catch(err){im=await Core.loadImg(Api.publicUrl(p.edited_path||p.framed_path))}imgs.push(im)}
-      for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);pages.push(Core.drawPage(j.tpl,g,S,D.paper,D.margin))}}
+    const n=Core.TPLS[j.tpl]?.n||1,pages=[],pl=LK('print'),same=Core.sameLook(pl,LK('gallery'));
+    const pub=p=>Core.loadImg(Api.publicUrl(p.edited_path||p.framed_path));
+    const raw=async p=>Core.applyLook(Core.shrink(await Core.loadImg(await Api.originalUrl(p.original_path))),pl,p.filter);
+    if(j.tpl==='single'||n===1){for(const p of ps){let f;if(same||p.edited_path||!p.original_path)f=await pub(p);else{try{f=Core.frameIt(await raw(p),pl,ovFor(pl))}catch(err){f=await pub(p)}}pages.push(Core.drawPage('single',[f],pl,D.paper,D.margin))}}
+    else{const imgs=[];for(const p of ps){let im;try{im=await raw(p)}catch(err){im=await pub(p)}imgs.push(im)}
+      for(let i=0;i<imgs.length;i+=n){const g=imgs.slice(i,i+n);let k=0;while(g.length<n)g.push(imgs[k++%imgs.length]);pages.push(Core.drawPage(j.tpl,g,pl,D.paper,D.margin))}}
     await Api.updatePrintJob(j.id,{status:'printed',printed_at:new Date().toISOString()});log('print',{pages:pages.length*j.copies,tpl:j.tpl,copies:j.copies,from:'queue'});
     closeAll();await printPages(pages,j.copies);pollQueue()}
   catch(err){toast('לא הצלחתי להדפיס: '+err.message);b.disabled=false;b.textContent='הדפסה'}};
@@ -529,7 +548,7 @@ $('#sPaper').innerHTML=Object.entries(Core.PAPERS).map(([k,v])=>`<option value="
 $('#sTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#sTabs button').forEach(x=>x.classList.toggle('sel',x===b));$$('#settings .sec').forEach(s=>s.classList.toggle('on',s.dataset.s===b.dataset.t))};
 const FIELDS={station:'sStation',cam:'sCam',paper:'sPaper',margin:'sMargin',max:'sMax',pin:'sPin',idle:'sIdle'},CBX={mirror:'sMirror',print:'sPrint'},NUM=['margin','max','idle'];
 async function openSettings(){await listCams();Object.entries(FIELDS).forEach(([k,id])=>$('#'+id).value=D[k]);Object.entries(CBX).forEach(([k,id])=>$('#'+id).checked=D[k]);
-  $('#sEvName').textContent=EV?`${EV.title} · ${Core.fmtDate(EV.event_date)}`:'';Api.outbox.emit();open('settings')}
+  if(EV)lkOpen();$('#sEvName').textContent=EV?`${EV.title} · ${Core.fmtDate(EV.event_date)}`:'';Api.outbox.emit();open('settings')}
 function readD(){const o={};Object.entries(FIELDS).forEach(([k,id])=>{const v=$('#'+id).value;o[k]=NUM.includes(k)?+v:v.trim()});Object.entries(CBX).forEach(([k,id])=>o[k]=$('#'+id).checked);return o}
 $('#sSave').onclick=()=>{const o=readD(),camCh=o.cam!==D.cam||o.mirror!==D.mirror||o.station!==D.station;if(o.station!==D.station&&o.station==='mobile'&&o.mirror===D.mirror)o.mirror=false;Object.assign(D,o);saveD();applyEvent();if(camCh)startCam();closeAll();toast('נשמר')};
 $('#camRefresh').onclick=async()=>{if(!stream)await startCam();listCams()};
@@ -539,7 +558,30 @@ $('#sSwitch').onclick=()=>{closeAll();EV=null;localStorage.removeItem('booth.eve
 $('#sLogout').onclick=async()=>{if(Api.outbox.pending&&!confirmTwice('sLogout','יש תמונות שעוד לא עלו. לחצו שוב כדי להתנתק בכל זאת'))return;
   await Api.signOut();closeAll();localStorage.removeItem('booth.event');EV=null;show('login')};
 const armed={};function confirmTwice(k,msg){if(Date.now()-(armed[k]||0)<4000)return true;armed[k]=Date.now();toast(msg);return false}
-$('#testPrint').onclick=async()=>{Object.assign(D,readD());await Core.loadFont(S.font);await printPages([Core.drawPage('single',[Core.frameIt(Core.samples[0],S,overlay)],S,D.paper,D.margin)],1)};
+$('#testPrint').onclick=async()=>{Object.assign(D,readD());await Core.loadFont(S.font);const pl=LK('print');await printPages([Core.drawPage('single',[Core.frameIt(Core.applyLook(Core.samples[0],pl,'original'),pl,ovFor(pl))],pl,D.paper,D.margin)],1)};
+/* ---------- פריים ועריכה לפי יעד (מהעמדה) ---------- */
+let LKD=null;
+function lkOpen(){const split=!!S.split;LKD={split,looks:{}};for(const o of Object.keys(Core.OUTS)){const l=LK(o);LKD.looks[o]={frame:l.frame,fc:l.fc,ink:l.ink,overlay_path:l.overlay_path,fx:l.fx}}
+  $('#lkMode').value=split?'1':'0';lkRows();$('#lkReset').style.display=D.looksLocal&&EV&&D.looksLocal.ev===EV.id?'':'none';
+  $('#lkInfo').textContent=D.looksLocal&&EV&&D.looksLocal.ev===EV.id?'כרגע יש כאן שינוי ששמור רק בעמדה הזו.':''}
+function lkRows(){const outs=LKD.split?Object.keys(Core.OUTS):['gallery'],hasOv=Object.values(LKD.looks).some(l=>l.overlay_path);
+  $('#lkRows').innerHTML=outs.map(o=>{const l=LKD.looks[o];return`<div class="lkrow" data-o="${o}"><canvas width="300" height="200"></canvas><div><b>${LKD.split?Core.OUTS[o]:'בכל מקום (הדפסה, גלריה ומסך)'}</b>
+    <div class="two"><div class="fld">פריים<select data-k="frame">${Object.entries(Core.FRAMES).filter(([k])=>k!=='custom'||hasOv).map(([k,n])=>`<option value="${k}"${l.frame===k?' selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="fld">עריכה<select data-k="fx"><option value="guest"${l.fx==='guest'?' selected':''}>מה שהאורח בחר</option>${Object.entries(Core.PRESETS).map(([k,x])=>`<option value="${k}"${l.fx===k?' selected':''}>${x.name}</option>`).join('')}</select></div></div>
+    <label class="cb"><input type="color" data-k="fc" value="${esc(l.fc)}" style="width:44px;height:36px;border:0;background:none;padding:0"> צבע המסגרת</label></div></div>`}).join('');
+  lkDraw()}
+async function lkDraw(){await Core.loadFont(S.font);for(const row of $$('#lkRows .lkrow')){const l={...S,...LKD.looks[row.dataset.o]};
+  if(l.frame==='custom'&&l.overlay_path&&!OVL[l.overlay_path])await loadOverlays(true);
+  const f=Core.frameIt(Core.applyLook(Core.samples[0],l,'golden'),l,ovFor(l)),cv=row.querySelector('canvas');cv.width=300;cv.height=Math.round(300*f.height/f.width);cv.getContext('2d').drawImage(f,0,0,cv.width,cv.height)}}
+$('#lkMode').onchange=e=>{LKD.split=e.target.value==='1';if(!LKD.split){const g=LKD.looks.gallery;LKD.looks.print={...g};LKD.looks.screen={...g}}lkRows()};
+$('#lkRows').oninput=$('#lkRows').onchange=e=>{const k=e.target.dataset.k,row=e.target.closest('.lkrow');if(!k||!row)return;const o=row.dataset.o;
+  const targets=LKD.split?[o]:Object.keys(Core.OUTS);targets.forEach(t=>LKD.looks[t][k]=e.target.value);lkDraw()};
+$('#lkSave').onclick=async()=>{const b=$('#lkSave');b.disabled=true;const g=LKD.looks.gallery;
+  const patch=LKD.split?{split:true,looks:LKD.looks}:{split:false,looks:LKD.looks,frame:g.frame,fc:g.fc,ink:g.ink,overlay_path:g.overlay_path,fx:g.fx};
+  try{const e=await Api.saveEvent({id:EV.id,settings:Core.withVariant({...(EV.settings||{}),...patch})});D.looksLocal=null;saveD();await useEvent(e,true);toast('נשמר לכל העמדות של האירוע')}
+  catch(err){D.looksLocal={ev:EV.id,split:true,looks:LKD.looks};saveD();S=withLocal(Core.eventSettings(EV));await loadOverlays(true);applyEvent();toast('אין הרשאה לשנות את האירוע, אז נשמר רק בעמדה הזו')}
+  b.disabled=false;lkOpen()};
+$('#lkReset').onclick=async()=>{D.looksLocal=null;saveD();await useEvent(EV,true);lkOpen();toast('חזר להגדרות מהענן')};
 $('#fsBtn').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)Promise.resolve(f.call(d)).catch(()=>{});else toast('באייפד: שיתוף ← הוספה למסך הבית')};
 
 startCam();boot();Api.outbox.flush();
