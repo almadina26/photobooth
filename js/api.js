@@ -122,6 +122,11 @@ A.log = async (eventId, type, meta = {}, photoId = null) => ok(await sb.from('an
 /* ---------- ציבורי (גלריה) ---------- */
 A.gallery = async slug => ok(await sb.rpc('get_gallery', { p_slug: slug }));
 A.publicPhotos = async ids => ok(await sb.rpc('get_photos', { p_ids: ids }));
+// הדפסה מהגלריה של האורחים (רק אם בעל האירוע הדליק)
+A.printInfo = async photoId => { try { return ok(await sb.rpc('print_info', { p_photo: photoId })); } catch (e) { return null; } };
+A.guestPrint = async (ids, tpl, copies, name) => ok(await sb.rpc('guest_print', { p_ids: ids, p_tpl: tpl, p_copies: copies, p_name: name || '' }));
+// הדפסה מממשק הניהול / מההיסטוריה בעמדה: עבודה בתור של העמדה עם המדפסת
+A.queuePrint = async (ev, ids, tpl, copies, name, station) => ok(await sb.from('print_jobs').insert({ id: crypto.randomUUID(), workspace_id: ev.workspace_id, event_id: ev.id, photo_ids: ids, tpl: tpl || 'single', copies: copies || 1, guest_name: name || null, station: station || 'admin', status: 'queued' }));
 A.logPublic = (slug, photo, type) => sb.rpc('log_public', { p_slug: slug || null, p_photo: photo || null, p_type: type }).then(() => {}, () => {});
 
 /* =====================================================================
@@ -149,10 +154,10 @@ OB.addLog = (ws, ev, type, meta = {}, photoId = null) => OB.put({ id: 'l:' + Cor
 async function send(it) {
   if (it.kind === 'photo') {
     const base = `${it.ws}/${it.ev}/${it.photo.id}`, orig = base + '/original.jpg', fr = base + '/framed.jpg';
-    ok(await sb.storage.from('originals').upload(orig, it.original, { upsert: true, contentType: 'image/jpeg' }));
+    if (it.original) ok(await sb.storage.from('originals').upload(orig, it.original, { upsert: true, contentType: 'image/jpeg' }));
     ok(await sb.storage.from('photos').upload(fr, it.framed, { upsert: true, contentType: 'image/jpeg' }));
     if (it.screen) ok(await sb.storage.from('photos').upload(base + '/screen.jpg', it.screen, { upsert: true, contentType: 'image/jpeg' }));
-    ok(await sb.from('photos').upsert({ ...it.photo, workspace_id: it.ws, event_id: it.ev, original_path: orig, framed_path: fr }));
+    ok(await sb.from('photos').upsert({ ...it.photo, workspace_id: it.ws, event_id: it.ev, ...(it.original ? { original_path: orig } : {}), framed_path: fr }));
     OB.uploaded.add(it.photo.id);
   } else if (it.kind === 'request') ok(await sb.from('share_requests').upsert(it.row));
   else if (it.kind === 'log') ok(await sb.from('analytics_events').insert(it.row));
