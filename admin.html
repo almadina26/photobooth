@@ -18,7 +18,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .ghost{background:none;border-color:transparent;color:var(--mute)}
 .danger{color:#b3261e}
 a{color:inherit}
-input:not([type=checkbox]):not([type=color]):not([type=range]):not([type=file]),select,textarea{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;min-height:44px;width:100%}
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),select,textarea{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;min-height:44px;width:100%}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 input[type=color]{width:44px;height:44px;border:0;background:none;padding:0}
 .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:14px;color:var(--mute)}
@@ -115,6 +115,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#faf8f5}
 .meter{height:14px;background:#ece8e2;border-radius:99px;overflow:hidden;margin:14px 0 8px}.meter div{height:100%;background:var(--ok);border-radius:99px}
 .meter.warn div{background:#d98a00}.meter.crit div{background:#b3261e}
 .warnbar{background:#fff4e0;border:1px solid #f0c98a;color:#6b4400;border-radius:12px;padding:12px 16px;margin-bottom:18px}.warnbar.crit{background:#fde8e6;border-color:#f1aaa3;color:#8a1c14}
+.opt{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
+.opt.on{border-color:var(--acc);background:var(--acc2)}.opt input{margin-top:4px;width:20px;height:20px;flex:none;accent-color:var(--acc)}
 .alert{background:#fff4e0;border-radius:12px;padding:12px 14px;color:#6b4400}.alert.crit{background:#fde8e6;color:#8a1c14}
 h2.danger{color:#b3261e}.danger-zone{border-color:#f1d2cf}
 @media print{nav.side,.noprint,.toast,.modal,#editor,.head{display:none!important}.app{display:block}main{padding:0;max-width:none}
@@ -177,7 +179,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeM(); 
 const armed = {}; const twice = (k, msg) => { if (Date.now() - (armed[k] || 0) < 4000) return true; armed[k] = Date.now(); toast(msg); return false; };
 const clientName = id => clients.find(c => c.id === id)?.name || '';
 const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-const imgUrl = p => Api.publicUrl(p.edited_path || p.framed_path) + (p.updated_at ? '?v=' + encodeURIComponent(p.updated_at) : '');
+// כשנשארו רק המקורות, מציגים אותם דרך קישור חתום זמני
+let origUrls = {};
+const imgUrl = p => (p.edited_path || p.framed_path) ? Api.publicUrl(p.edited_path || p.framed_path) + (p.updated_at ? '?v=' + encodeURIComponent(p.updated_at) : '') : (origUrls[p.original_path] || '');
+async function loadOrigUrls(list) { const need = list.filter(p => !p.edited_path && !p.framed_path && p.original_path && !origUrls[p.original_path]).map(p => p.original_path);
+  if (need.length) try { Object.assign(origUrls, await Api.originalUrls(need)); } catch (e) { } }
 
 /* ================= שלד + ניווט ================= */
 async function boot() {
@@ -389,7 +395,7 @@ async function drawPreviews() {
 let phFilter = 'all';
 async function photosTab(t) {
   t.innerHTML = '<div class="empty">טוען תמונות…</div>';
-  try { photos = await Api.photos(EV.id); } catch (e) { t.innerHTML = `<div class="empty">שגיאה: ${esc(e.message)}</div>`; return; }
+  try { photos = await Api.photos(EV.id); await loadOrigUrls(photos); } catch (e) { t.innerHTML = `<div class="empty">שגיאה: ${esc(e.message)}</div>`; return; }
   const list = photos.filter(p => phFilter === 'all' || (phFilter === 'edited' ? p.edited_path : phFilter === 'hidden' ? p.hidden : true));
   t.innerHTML = `<div class="row" style="margin-bottom:14px"><div class="chips" id="phf">${[['all', `הכל (${photos.length})`], ['edited', 'ערוכות'], ['hidden', 'מוסתרות']].map(([k, n]) => `<button class="chip${phFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
     <div style="flex:1"></div><label class="chip" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px">העלאת תמונות<input type="file" id="upl" accept="image/*" multiple hidden></label><button id="zip"${photos.length ? '' : ' disabled'}>הורדת הכל (ZIP)</button></div>
@@ -501,7 +507,7 @@ const hm = d => new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minut
 async function reportTab(t) {
   t.innerHTML = '<div class="empty">מכין את הדוח…</div>';
   let an = [];
-  try { [photos, requests, an] = await Promise.all([Api.photos(EV.id), Api.requests(EV.id), Api.analytics(EV.id)]); }
+  try { [photos, requests, an] = await Promise.all([Api.photos(EV.id), Api.requests(EV.id), Api.analytics(EV.id)]); await loadOrigUrls(photos); }
   catch (e) { t.innerHTML = `<div class="empty">שגיאה: ${esc(e.message)}</div>`; return; }
   const asc = [...photos].sort((a, b) => a.created_at > b.created_at ? 1 : -1);
   const first = asc[0]?.created_at, last = asc[asc.length - 1]?.created_at;
@@ -528,8 +534,8 @@ async function reportTab(t) {
     <div class="tri">${mini('פילטרים שנבחרו', filters, ['פילטר', 'תמונות'])}${mini('הדפסות לפי תבנית', tpls.map(([k, v]) => [k, v[0], v[1]]), ['תבנית', 'הדפסות', 'דפים'])}${mini('מקור התמונות', sources, ['מקור', 'תמונות'])}</div>
     <div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">האנשים שהשאירו פרטים (${requests.length})</h3>${requests.length ? `<table class="stack"><thead><tr><th>שם</th><th>טלפון</th><th class="n">תמונות</th><th>שעה</th><th>מצב</th></tr></thead><tbody>${requests.map(r => `<tr><td data-l="שם"><b>${esc(r.name)}</b></td><td data-l="טלפון" dir="ltr" style="text-align:end">${esc(r.phone)}</td><td class="n" data-l="תמונות">${r.photo_ids.length}</td><td data-l="שעה">${hm(r.created_at)}</td><td data-l="מצב"><span class="pill ${r.status === 'sent' ? 'done' : 'live'}">${r.status === 'sent' ? 'נשלח' : 'ממתין'}</span></td></tr>`).join('')}</tbody></table>` : '<p class="mute">אף אחד לא השאיר פרטים.</p>'}</div>
     <div class="card noprint danger-zone" style="margin-bottom:14px"><h3 style="margin:0 0 8px">אחסון ומחיקה</h3>
-      <p style="margin:0 0 12px">האירוע תופס <b>${usage ? mb(evBytes(EV.id)) : '?'}</b>${usage?.ev[EV.id]?.originals ? ` (מתוכם מקורות: ${mb(usage.ev[EV.id].originals)})` : ''}.${S.originals_purged ? ' המקורות כבר נמחקו.' : ''}</p>
-      <div class="row"><button id="rPurge"${S.originals_purged || !usage?.ev[EV.id]?.originals ? ' disabled' : ''}>פינוי מקום (מחיקת המקורות)</button><button class="danger" id="rDel">מחיקת האירוע לצמיתות</button></div></div>
+      <p style="margin:0 0 12px">האירוע תופס <b>${usage ? mb(evBytes(EV.id)) : '?'}</b>${usage?.ev[EV.id] ? ` (מקורות ${mb(usage.ev[EV.id].originals || 0)}, בפריים ${mb(usage.ev[EV.id].photos || 0)})` : ''}.${S.originals_purged ? ' המקורות נמחקו.' : ''}${S.framed_purged ? ' <b>נשארו רק המקורות</b>, ולכן הגלריה והקישורים של האורחים ריקים.' : ''}</p>
+      <div class="row"><button id="rPurge"${S.originals_purged || S.framed_purged ? ' disabled' : ''}>פינוי מקום…</button>${S.framed_purged ? '<button class="pri" id="rRestore">יצירה מחדש של התמונות בפריים</button>' : ''}<button class="danger" id="rDel">מחיקת האירוע לצמיתות</button></div></div>
     <div class="card"><h3 style="margin:0 0 8px">כל התמונות (${photos.length})</h3>${photos.length ? `<div class="sheet">${asc.map((p, i) => `<figure${p.hidden ? ' class="hid"' : ''}><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><figcaption>${i + 1} · ${hm(p.created_at)}${p.hidden ? ' · מוסתרת' : ''}</figcaption></figure>`).join('')}</div>` : '<p class="mute">אין תמונות.</p>'}</div>
   </div>`;
   $('#rPrint').onclick = async () => { busy(true, 'טוען את כל התמונות להדפסה…'); const ims = $$('.sheet img'); ims.forEach(i => i.loading = 'eager');
@@ -537,6 +543,7 @@ async function reportTab(t) {
   $('#rZip') && ($('#rZip').onclick = () => zipAll(asc));
   $('#rEnd') && ($('#rEnd').onclick = () => endEvent());
   $('#rPurge').onclick = () => purgeModal(asc);
+  $('#rRestore') && ($('#rRestore').onclick = () => restoreFramed(asc));
   $('#rDel').onclick = () => deleteModal({ photos: asc, requests, an });
   $('#rCsv').onclick = () => reportCsv({ photos, requests, an });
 }
@@ -552,18 +559,41 @@ function reportCsv({ photos, requests, an }) {
     dl(new Blob(['﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }), `דוח-${EV.title.replace(/[^\p{L}\p{N}]+/gu, '-')}.csv`); }
 }
 function purgeModal(list) {
-  const u = usage?.ev[EV.id] || {}, n = list.filter(p => p.original_path).length;
-  const b = modal(`<h2>פינוי מקום</h2>
-    <p>ימחקו <b>${n} קבצי מקור</b> (${mb(u.originals || 0)}). התמונות בפריים, הגלריה של האורחים, הדוח ורשימת השליחה נשארים.</p>
-    <div class="alert">אחרי הפינוי אי אפשר לערוך את התמונות או להוריד אותן באיכות המקור. <b>זה לא הפיך.</b> אם אולי תצטרכו אותן, הורידו קודם.</div>
-    <div class="row" style="margin:14px 0"><button id="pzOrig">הורדת המקורות (ZIP)</button></div>
-    <label class="cb" style="margin-bottom:14px"><input type="checkbox" id="pzOk"> הבנתי שהמקורות יימחקו לצמיתות</label>
-    <div class="row"><button class="pri" id="pzGo" disabled>מחיקת המקורות</button><button data-close>ביטול</button></div>`);
-  b.querySelector('#pzOrig').onclick = () => zipAll(list, true);
-  b.querySelector('#pzOk').onchange = e => b.querySelector('#pzGo').disabled = !e.target.checked;
-  b.querySelector('#pzGo').onclick = async () => { closeM(); busy(true, 'מוחק את המקורות…');
-    try { EV = await Api.purgeOriginals(EV, (i, n) => $('#busyT').textContent = `מוחק ${i} מתוך ${n}…`); S = Core.eventSettings(EV); await reload(); busy(false); toast(`פונו ${mb(u.originals || 0)}`); route(); }
+  const u = usage?.ev[EV.id] || {}, nO = list.filter(p => p.original_path).length, nF = list.filter(p => p.framed_path || p.edited_path).length;
+  const b = modal(`<h2>פינוי מקום</h2><p style="margin:0 0 12px">מה להשאיר?</p>
+    <label class="opt"><input type="radio" name="pz" value="orig"><div><b>להשאיר את התמונות בפריים</b> (למחוק את המקורות)
+      <div class="small mute">חוסך ${mb(u.originals || 0)}. הגלריה, הקישורים של האורחים, הדוח ורשימת השליחה ממשיכים לעבוד. אי אפשר יותר לערוך או להוריד באיכות המקור.</div></div></label>
+    <label class="opt"><input type="radio" name="pz" value="framed"><div><b>להשאיר רק את המקורות</b> (למחוק את התמונות בפריים והגרסאות הערוכות)
+      <div class="small mute">חוסך ${mb(u.photos || 0)}. נשארים הקבצים באיכות המלאה, בלי פריים. <b>הגלריה והקישורים שנשלחו לאורחים יהיו ריקים</b> עד שתלחצו "יצירה מחדש של התמונות בפריים".</div></div></label>
+    <div id="pzMore" style="display:none">
+      <div class="alert" id="pzWarn"></div>
+      <div class="row" style="margin:14px 0"><button id="pzDl"></button></div>
+      <label class="cb" style="margin-bottom:14px"><input type="checkbox" id="pzOk"> <span id="pzOkT"></span></label></div>
+    <div class="row"><button class="pri" id="pzGo" disabled>פינוי</button><button data-close>ביטול</button></div>`);
+  let mode = null;
+  const upd = () => b.querySelector('#pzGo').disabled = !(mode && b.querySelector('#pzOk').checked);
+  b.querySelectorAll('[name=pz]').forEach(r => r.onchange = () => { mode = r.value; b.querySelector('#pzMore').style.display = ''; b.querySelector('#pzOk').checked = false;
+    b.querySelectorAll('.opt').forEach(l => l.classList.toggle('on', l.contains(r)));
+    b.querySelector('#pzWarn').innerHTML = mode === 'orig' ? `ימחקו <b>${nO} קבצי מקור</b>. <b>זה לא הפיך.</b> אם אולי תצטרכו אותם, הורידו קודם.` : `ימחקו <b>${nF} תמונות בפריים</b> והגרסאות הערוכות. אפשר ליצור אותן מחדש מהמקורות, אבל עריכות ידניות יחושבו מחדש לפי ההגדרות שנשמרו.`;
+    b.querySelector('#pzDl').textContent = mode === 'orig' ? 'הורדת המקורות (ZIP)' : 'הורדת התמונות בפריים (ZIP)';
+    b.querySelector('#pzOkT').textContent = mode === 'orig' ? 'הבנתי שהמקורות יימחקו לצמיתות' : 'הבנתי שהגלריה של האורחים תהיה ריקה';
+    b.querySelector('#pzGo').textContent = mode === 'orig' ? 'מחיקת המקורות' : 'מחיקת התמונות בפריים'; upd(); });
+  b.querySelector('#pzDl').onclick = () => zipAll(list, mode === 'orig');
+  b.querySelector('#pzOk').onchange = upd;
+  b.querySelector('#pzGo').onclick = async () => { closeM(); busy(true, 'מוחק…'); const prog = (i, n) => $('#busyT').textContent = `מוחק ${i} מתוך ${n}…`;
+    try { EV = mode === 'orig' ? await Api.purgeOriginals(EV, prog) : await Api.purgeFramed(EV, prog); S = Core.eventSettings(EV); await reload(); busy(false);
+      toast(`פונו ${mb(mode === 'orig' ? u.originals || 0 : u.photos || 0)}`); route(); }
     catch (e) { busy(false); toast('שגיאה: ' + e.message); } };
+}
+async function restoreFramed(list) {
+  const todo = list.filter(p => !p.framed_path && p.original_path); if (!todo.length) return toast('אין מה לשחזר');
+  busy(true, 'יוצר מחדש…'); await Core.loadFont(S.font); let i = 0, fail = 0;
+  for (const p of todo) { i++; $('#busyT').textContent = `יוצר מחדש ${i} מתוך ${todo.length}…`;
+    try { const orig = Core.shrink(await Core.loadImg(await Api.originalUrl(p.original_path)), 2400), es = p.edit_settings;
+      const src = es ? Core.applyFx(Core.geometry(orig, es.geo || {}), es.adj || {}) : p.filter && p.filter !== 'original' ? Core.applyFx(orig, Core.presetAdj(p.filter)) : orig;
+      await Api.saveFramed(p, await Core.toBlob(Core.frameIt(src, S, overlay))); } catch (e) { fail++; } }
+  try { if (!fail) EV = await Api.saveEvent({ id: EV.id, settings: { ...S, framed_purged: false } }); S = Core.eventSettings(EV); } catch (e) { }
+  await reload(); busy(false); toast(fail ? `${fail} תמונות לא שוחזרו, אפשר לנסות שוב` : 'התמונות בפריים חזרו, והגלריה עובדת שוב'); route();
 }
 async function deleteModal(d) {
   if (!d) { busy(true, 'טוען…'); try { const [photos, requests, an] = await Promise.all([Api.photos(EV.id), Api.requests(EV.id), Api.analytics(EV.id)]); d = { photos, requests, an }; } catch (e) { busy(false); return toast('שגיאה: ' + e.message); } busy(false); }
