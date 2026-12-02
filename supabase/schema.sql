@@ -224,6 +224,24 @@ language sql stable security definer set search_path = public as $$
   from events e where e.workspace_id = p_ws and public.is_member(p_ws);
 $$;
 
+-- נפח אחסון לפי אירוע (למד האחסון בממשק הניהול)
+create or replace function public.storage_usage(p_ws uuid) returns table(event_id text, bucket text, bytes bigint)
+language sql stable security definer set search_path = public, storage as $$
+  select split_part(o.name, '/', 2), o.bucket_id, coalesce(sum((o.metadata->>'size')::bigint), 0)::bigint
+  from storage.objects o
+  where public.is_member(p_ws) and o.bucket_id in ('photos','originals') and split_part(o.name, '/', 1) = p_ws::text
+  group by 1, 2;
+$$;
+-- כל הקבצים של אירוע (לפינוי מקום ולמחיקה מלאה)
+create or replace function public.event_objects(p_event uuid, p_bucket text default null) returns table(bucket text, name text)
+language sql stable security definer set search_path = public, storage as $$
+  select o.bucket_id, o.name from storage.objects o join public.events e on e.id = p_event
+  where public.is_member(e.workspace_id) and o.bucket_id in ('photos','originals')
+    and (p_bucket is null or o.bucket_id = p_bucket)
+    and o.name like e.workspace_id::text || '/' || p_event::text || '/%';
+$$;
+grant execute on function public.storage_usage(uuid), public.event_objects(uuid, text) to authenticated;
+
 grant execute on function public.get_gallery(text), public.get_photos(uuid[]), public.log_public(text,uuid,text) to anon, authenticated;
 grant execute on function public.ensure_workspace(text), public.event_stats(uuid), public.is_member(uuid) to authenticated;
 
