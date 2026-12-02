@@ -112,6 +112,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:#faf8f5}
 .sheet figure{margin:0}.sheet img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;display:block;background:#eee}
 .sheet figcaption{font-size:12px;color:var(--mute);text-align:center}.sheet .hid img{opacity:.35}
 .printhead{display:none}
+.meter{height:14px;background:#ece8e2;border-radius:99px;overflow:hidden;margin:14px 0 8px}.meter div{height:100%;background:var(--ok);border-radius:99px}
+.meter.warn div{background:#d98a00}.meter.crit div{background:#b3261e}
+.warnbar{background:#fff4e0;border:1px solid #f0c98a;color:#6b4400;border-radius:12px;padding:12px 16px;margin-bottom:18px}.warnbar.crit{background:#fde8e6;border-color:#f1aaa3;color:#8a1c14}
+.alert{background:#fff4e0;border-radius:12px;padding:12px 14px;color:#6b4400}.alert.crit{background:#fde8e6;color:#8a1c14}
+h2.danger{color:#b3261e}.danger-zone{border-color:#f1d2cf}
 @media print{nav.side,.noprint,.toast,.modal,#editor,.head{display:none!important}.app{display:block}main{padding:0;max-width:none}
   body{background:#fff}.printhead{display:block;margin-bottom:12px}.card,.kpi{border:1px solid #ddd;break-inside:avoid}.kpis{grid-template-columns:repeat(4,1fr)}
   .sheet{grid-template-columns:repeat(6,1fr)}.report .card{margin-bottom:12px}@page{margin:12mm}}
@@ -205,12 +210,36 @@ async function reload() {
   try { [clients, events] = await Promise.all([Api.clients(), Api.events()]);
     stats = Object.fromEntries((await Api.stats()).map(s => [s.event_id, s])); }
   catch (e) { toast('שגיאה בטעינה: ' + e.message); }
+  try { const rows = await Api.storageUsage(); usage = { total: 0, ev: {} };
+    rows.forEach(r => { const b = Number(r.bytes) || 0; usage.total += b; const u = usage.ev[r.event_id] = usage.ev[r.event_id] || { photos: 0, originals: 0 }; u[r.bucket] = (u[r.bucket] || 0) + b; }); }
+  catch (e) { usage = null; }
+}
+/* ---- אחסון ---- */
+let usage = null;
+const PLANS = { free: ['חינמית', 1024 ** 3], pro: ['Pro', 100 * 1024 ** 3] };
+const plan = () => { try { return PLANS[localStorage.getItem('admin.plan')] ? localStorage.getItem('admin.plan') : 'free'; } catch (e) { return 'free'; } };
+const mb = b => b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(2) + ' GB' : b >= 10 * 1024 ** 2 ? Math.round(b / 1024 ** 2).toLocaleString('he-IL') + ' MB' : b >= 1024 ** 2 / 10 ? (b / 1024 ** 2).toFixed(1) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1024)) + ' KB' : '0 MB';
+const pct = () => usage ? usage.total / PLANS[plan()][1] * 100 : 0;
+const evBytes = id => { const u = usage?.ev[id]; return u ? (u.photos || 0) + (u.originals || 0) : 0; };
+function storageBanner() {
+  const p = pct(); if (p < 80) return '';
+  return `<div class="warnbar${p >= 95 ? ' crit' : ''}">האחסון ${p >= 100 ? 'מלא' : 'כמעט מלא'}: ${mb(usage.total)} מתוך ${mb(PLANS[plan()][1])} (${Math.round(p)}%). ${p >= 100 ? 'תמונות חדשות לא יעלו.' : ''} כדאי לפנות מקום באירועים ישנים: מורידים ZIP ואז "פינוי מקום" או מחיקה. <a href="#events">לאירועים ←</a></div>`;
+}
+function storageCard() {
+  if (!usage) return '';
+  const p = pct(), [pn, lim] = PLANS[plan()], orig = Object.values(usage.ev).reduce((n, u) => n + (u.originals || 0), 0);
+  const top = Object.entries(usage.ev).map(([id, u]) => [events.find(e => e.id === id), (u.photos || 0) + (u.originals || 0)]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:20px">אחסון</h2>
+    <label class="small mute">תוכנית Supabase: <select id="planSel" style="width:auto;min-height:36px;padding:4px 8px">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}"${plan() === k ? ' selected' : ''}>${v[0]} (${mb(v[1])})</option>`).join('')}</select></label></div>
+    <div class="meter${p >= 95 ? ' crit' : p >= 80 ? ' warn' : ''}"><div style="width:${Math.min(100, p)}%"></div></div>
+    <div class="row" style="justify-content:space-between"><b>${mb(usage.total)} מתוך ${mb(lim)} (${p < 1 && p > 0 ? 'פחות מ-1' : Math.round(p)}%)</b><span class="mute small">מתוכם מקורות: ${mb(orig)} · אפשר לפנות אותם בכל אירוע</span></div>
+    ${top.length ? `<div class="small mute" style="margin-top:8px">הכי גדולים: ${top.map(([e, b]) => `<a href="#ev/${e.id}/report">${esc(e.title)}</a> ${mb(b)}`).join(' · ')}</div>` : ''}</div>`;
 }
 window.addEventListener('hashchange', route);
 function route() {
   const h = location.hash.slice(1) || 'dash', [view, id, tab] = h.split('/');
   $$('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.n === (view === 'ev' ? 'events' : view)));
-  const main = $('#main'); if (!main) return; window.scrollTo(0, 0);
+  const main = $('#main'); if (!main) return; window.scrollTo(0, 0); closeM();
   if (view === 'ev') return eventView(main, id, tab || 'design');
   if (view === 'events') return eventsView(main);
   if (view === 'clients') return clientsView(main);
@@ -224,6 +253,7 @@ function dashView(main) {
   const upcoming = events.filter(e => e.status !== 'archived' && e.status !== 'done' && (!e.event_date || e.event_date >= today)).sort((a, b) => (a.event_date || '9') > (b.event_date || '9') ? 1 : -1).slice(0, 5);
   const recent = events.filter(e => stats[e.id]?.photos > 0).slice(0, 8);
   main.innerHTML = `<div class="head"><div class="grow"><h1>סקירה</h1><div class="mute">${events.length} אירועים · ${clients.length} לקוחות</div></div><button class="pri" id="newEv">אירוע חדש</button></div>
+  ${storageBanner()}${storageCard()}
   <div class="kpis">
     <div class="kpi${sum('pending') ? ' hot' : ''}"><b>${sum('pending')}</b><span>ממתינים לשליחה בוואטסאפ</span></div>
     <div class="kpi"><b>${sum('photos').toLocaleString('he-IL')}</b><span>תמונות צולמו</span></div>
@@ -237,6 +267,7 @@ function dashView(main) {
     <div class="card"><h2 style="margin:0 0 10px;font-size:20px">אירועים אחרונים</h2>${recent.length ? `<div class="scroll"><table><thead><tr><th>אירוע</th><th class="n">תמונות</th><th class="n">הדפסות</th><th class="n">ממתינים</th></tr></thead><tbody>${recent.map(e => { const s = stats[e.id] || {}; return `<tr class="click" data-ev="${e.id}"><td>${esc(e.title)}</td><td class="n">${s.photos || 0}</td><td class="n">${s.print_pages || 0}</td><td class="n">${s.pending || 0}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mute">עוד אין צילומים. אחרי האירוע הראשון יופיעו כאן נתונים.</p>'}</div>
   </div>`;
   $('#newEv').onclick = () => eventForm();
+  $('#planSel') && ($('#planSel').onchange = e => { try { localStorage.setItem('admin.plan', e.target.value); } catch (err) { } dashView(main); });
   main.onclick = e => { const r = e.target.closest('[data-ev]'); if (r) location.hash = 'ev/' + r.dataset.ev; };
 }
 
@@ -244,10 +275,10 @@ function dashView(main) {
 let evFilter = 'open';
 function eventsView(main) {
   const list = events.filter(e => evFilter === 'all' || (evFilter === 'open' ? e.status === 'upcoming' || e.status === 'live' : e.status === evFilter));
-  main.innerHTML = `<div class="head"><div class="grow"><h1>אירועים</h1></div><button class="pri" id="newEv">אירוע חדש</button></div>
+  main.innerHTML = `<div class="head"><div class="grow"><h1>אירועים</h1></div><button class="pri" id="newEv">אירוע חדש</button></div>${storageBanner()}
     <div class="chips" style="margin-bottom:14px" id="evf">${[['open', 'פתוחים'], ['done', 'הסתיימו'], ['archived', 'ארכיון'], ['all', 'הכל']].map(([k, n]) => `<button class="chip${evFilter === k ? ' on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
-    <div class="card">${list.length ? `<table class="stack"><thead><tr><th>אירוע</th><th>לקוח</th><th>תאריך</th><th>סטטוס</th><th class="n">תמונות</th><th class="n">ממתינים</th></tr></thead><tbody>
-      ${list.map(e => { const s = stats[e.id] || {}; return `<tr class="click" data-ev="${e.id}"><td data-l="אירוע"><b>${esc(e.title)}</b>${e.location ? `<div class="mute small">${esc(e.location)}</div>` : ''}</td><td data-l="לקוח">${esc(clientName(e.client_id))}</td><td data-l="תאריך">${fmtDate(e.event_date)}</td><td data-l="סטטוס"><span class="pill ${e.status}">${STATUS[e.status]}</span></td><td class="n" data-l="תמונות">${s.photos || 0}</td><td class="n" data-l="ממתינים">${s.pending || 0}</td></tr>`; }).join('')}</tbody></table>`
+    <div class="card">${list.length ? `<table class="stack"><thead><tr><th>אירוע</th><th>לקוח</th><th>תאריך</th><th>סטטוס</th><th class="n">תמונות</th><th class="n">ממתינים</th><th class="n">נפח</th></tr></thead><tbody>
+      ${list.map(e => { const s = stats[e.id] || {}; return `<tr class="click" data-ev="${e.id}"><td data-l="אירוע"><b>${esc(e.title)}</b>${e.location ? `<div class="mute small">${esc(e.location)}</div>` : ''}</td><td data-l="לקוח">${esc(clientName(e.client_id))}</td><td data-l="תאריך">${fmtDate(e.event_date)}</td><td data-l="סטטוס"><span class="pill ${e.status}">${STATUS[e.status]}</span></td><td class="n" data-l="תמונות">${s.photos || 0}</td><td class="n" data-l="ממתינים">${s.pending || 0}</td><td class="n" data-l="נפח">${usage ? mb(evBytes(e.id)) : ''}</td></tr>`; }).join('')}</tbody></table>`
       : '<div class="empty">אין כאן אירועים עדיין.<br><br><button class="pri" id="newEv2">יצירת אירוע ראשון</button></div>'}</div>`;
   $('#newEv').onclick = () => eventForm(); $('#newEv2') && ($('#newEv2').onclick = () => eventForm());
   $('#evf').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { evFilter = b.dataset.f; eventsView(main); } };
@@ -259,7 +290,7 @@ function eventForm(ev) {
     <div class="two"><div class="fld">תאריך<input id="eD" type="date" value="${esc(ev?.event_date || '')}"></div><div class="fld">מקום<input id="eL" value="${esc(ev?.location || '')}"></div></div>
     <div class="fld">לקוח<select id="eC"><option value="">ללא</option>${clients.map(c => `<option value="${c.id}"${ev?.client_id === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ לקוח חדש…</option></select></div>
     <div id="newC" style="display:none" class="two"><div class="fld">שם הלקוח<input id="ncN"></div><div class="fld">טלפון<input id="ncP" type="tel" dir="ltr"></div></div>
-    ${ev ? `<div class="fld">סטטוס<select id="eS">${Object.entries(STATUS).map(([k, n]) => `<option value="${k}"${ev.status === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
+    ${ev ? `<p class="small" style="margin:0 0 10px"><a href="#ev/${ev.id}/report" data-close>פינוי מקום או מחיקת האירוע ←</a></p><div class="fld">סטטוס<select id="eS">${Object.entries(STATUS).map(([k, n]) => `<option value="${k}"${ev.status === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
     <div class="row"><button class="pri" type="submit">${ev ? 'שמירה' : 'יצירה'}</button><button type="button" data-close>ביטול</button></div></form>`);
   b.querySelector('#eC').onchange = e => b.querySelector('#newC').style.display = e.target.value === '__new' ? 'grid' : 'none';
   b.querySelector('#ef').onsubmit = async e => { e.preventDefault(); busy(true, 'שומר…');
@@ -372,19 +403,24 @@ async function photosTab(t) {
       await Api.outbox.addPhoto(EV.workspace_id, EV.id, { id, source: 'upload', filter: 'original', width: raw.width, height: raw.height }, await Core.toBlob(raw, .9), await Core.toBlob(Core.frameIt(raw, S, overlay))); } catch (err) { } }
     await Api.outbox.flush(); busy(false); if (Api.outbox.pending) toast('חלק מהתמונות עוד לא עלו: ' + Api.outbox.lastError); await reload(); photosTab(t); };
 }
-async function zipAll(list) {
-  busy(true, 'מכין קובץ ZIP…'); const z = new JSZip(); let i = 0;
-  for (const p of list) { i++; $('#busyT').textContent = `מוריד ${i} מתוך ${list.length}…`; try { const r = await fetch(imgUrl(p)); z.file(`${String(i).padStart(4, '0')}.jpg`, await r.blob()); } catch (e) { } }
-  $('#busyT').textContent = 'אורז…'; const blob = await z.generateAsync({ type: 'blob' }); busy(false); dl(blob, `${EV.title.replace(/[^\p{L}\p{N}]+/gu, '-')}.zip`);
+async function zipAll(list, originals) {
+  if (originals) list = list.filter(p => p.original_path);
+  if (!list.length) return toast('אין קבצים להורדה');
+  busy(true, 'מכין קובץ ZIP…'); const z = new JSZip(); let i = 0, fail = 0;
+  for (const p of list) { i++; $('#busyT').textContent = `מוריד ${i} מתוך ${list.length}…`;
+    try { const r = await fetch(originals ? await Api.originalUrl(p.original_path) : imgUrl(p)); if (!r.ok) throw 0; z.file(`${String(i).padStart(4, '0')}${originals ? '-original' : ''}.jpg`, await r.blob()); } catch (e) { fail++; } }
+  $('#busyT').textContent = 'אורז…'; const blob = await z.generateAsync({ type: 'blob' }); busy(false);
+  dl(blob, `${EV.title.replace(/[^\p{L}\p{N}]+/gu, '-')}${originals ? '-מקורות' : ''}.zip`);
+  if (fail) toast(`${fail} קבצים לא ירדו, נסו שוב`); return !fail;
 }
 function photoModal(p, t) {
   const b = $('#pBody'); $('#photoM').classList.add('on');
   b.innerHTML = `<img src="${esc(imgUrl(p))}" alt=""><div class="row"><button class="pri" id="pEdit">עריכה</button><button id="pHide">${p.hidden ? 'להציג בגלריה' : 'להסתיר מהגלריה'}</button><button id="pDl">הורדה</button><button id="pOrig">הורדת המקור</button><button id="pLink">קישור לאורח</button><div style="flex:1"></div><button class="ghost danger" id="pDel">מחיקה</button><button data-close>סגירה</button></div>
     <p class="mute small">${new Date(p.created_at).toLocaleString('he-IL')} · ${{ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלתה מהמחשב' }[p.source] || ''}</p>`;
-  b.querySelector('#pEdit').onclick = () => { closeM(); openEditor(p, t); };
+  b.querySelector('#pEdit').onclick = () => { if (!p.original_path) return toast('המקור נמחק בפינוי מקום, אז אי אפשר לערוך את התמונה הזו'); closeM(); openEditor(p, t); };
   b.querySelector('#pHide').onclick = async () => { try { Object.assign(p, await Api.updatePhoto(p.id, { hidden: !p.hidden })); closeM(); photosTab(t); } catch (e) { toast(e.message); } };
   b.querySelector('#pDl').onclick = async () => dl(await (await fetch(imgUrl(p))).blob(), p.id.slice(0, 8) + '.jpg');
-  b.querySelector('#pOrig').onclick = async () => { try { dl(await (await fetch(await Api.originalUrl(p.original_path))).blob(), p.id.slice(0, 8) + '-original.jpg'); } catch (e) { toast('שגיאה: ' + e.message); } };
+  b.querySelector('#pOrig').onclick = async () => { if (!p.original_path) return toast('המקור נמחק בפינוי מקום'); try { dl(await (await fetch(await Api.originalUrl(p.original_path))).blob(), p.id.slice(0, 8) + '-original.jpg'); } catch (e) { toast('שגיאה: ' + e.message); } };
   b.querySelector('#pLink').onclick = () => { const u = Core.galleryUrl('?p=' + p.id); navigator.clipboard.writeText(u).then(() => toast('הקישור הועתק'), () => toast(u)); };
   b.querySelector('#pDel').onclick = async () => { if (!twice('del' + p.id, 'לחצו שוב כדי למחוק לצמיתות')) return; try { await Api.deletePhoto(p); closeM(); await reload(); photosTab(t); } catch (e) { toast(e.message); } };
 }
@@ -491,18 +527,67 @@ async function reportTab(t) {
     <div class="card" style="margin-bottom:14px"><h3 style="margin:0">צילומים לפי שעה</h3>${hours.length ? `<div class="bars">${hours.map(h => `<div style="height:${(byH[h] || 0) / maxH * 100}%"><span>${byH[h] || ''}</span></div>`).join('')}</div><div class="bars-x">${hours.map(h => `<span>${String(h).padStart(2, '0')}:00</span>`).join('')}</div>` : '<p class="mute">אין צילומים.</p>'}</div>
     <div class="tri">${mini('פילטרים שנבחרו', filters, ['פילטר', 'תמונות'])}${mini('הדפסות לפי תבנית', tpls.map(([k, v]) => [k, v[0], v[1]]), ['תבנית', 'הדפסות', 'דפים'])}${mini('מקור התמונות', sources, ['מקור', 'תמונות'])}</div>
     <div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">האנשים שהשאירו פרטים (${requests.length})</h3>${requests.length ? `<table class="stack"><thead><tr><th>שם</th><th>טלפון</th><th class="n">תמונות</th><th>שעה</th><th>מצב</th></tr></thead><tbody>${requests.map(r => `<tr><td data-l="שם"><b>${esc(r.name)}</b></td><td data-l="טלפון" dir="ltr" style="text-align:end">${esc(r.phone)}</td><td class="n" data-l="תמונות">${r.photo_ids.length}</td><td data-l="שעה">${hm(r.created_at)}</td><td data-l="מצב"><span class="pill ${r.status === 'sent' ? 'done' : 'live'}">${r.status === 'sent' ? 'נשלח' : 'ממתין'}</span></td></tr>`).join('')}</tbody></table>` : '<p class="mute">אף אחד לא השאיר פרטים.</p>'}</div>
+    <div class="card noprint danger-zone" style="margin-bottom:14px"><h3 style="margin:0 0 8px">אחסון ומחיקה</h3>
+      <p style="margin:0 0 12px">האירוע תופס <b>${usage ? mb(evBytes(EV.id)) : '?'}</b>${usage?.ev[EV.id]?.originals ? ` (מתוכם מקורות: ${mb(usage.ev[EV.id].originals)})` : ''}.${S.originals_purged ? ' המקורות כבר נמחקו.' : ''}</p>
+      <div class="row"><button id="rPurge"${S.originals_purged || !usage?.ev[EV.id]?.originals ? ' disabled' : ''}>פינוי מקום (מחיקת המקורות)</button><button class="danger" id="rDel">מחיקת האירוע לצמיתות</button></div></div>
     <div class="card"><h3 style="margin:0 0 8px">כל התמונות (${photos.length})</h3>${photos.length ? `<div class="sheet">${asc.map((p, i) => `<figure${p.hidden ? ' class="hid"' : ''}><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><figcaption>${i + 1} · ${hm(p.created_at)}${p.hidden ? ' · מוסתרת' : ''}</figcaption></figure>`).join('')}</div>` : '<p class="mute">אין תמונות.</p>'}</div>
   </div>`;
   $('#rPrint').onclick = async () => { busy(true, 'טוען את כל התמונות להדפסה…'); const ims = $$('.sheet img'); ims.forEach(i => i.loading = 'eager');
     await Promise.all(ims.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 15000); }))); busy(false); window.print(); };
   $('#rZip') && ($('#rZip').onclick = () => zipAll(asc));
   $('#rEnd') && ($('#rEnd').onclick = () => endEvent());
-  $('#rCsv').onclick = () => {
+  $('#rPurge').onclick = () => purgeModal(asc);
+  $('#rDel').onclick = () => deleteModal({ photos: asc, requests, an });
+  $('#rCsv').onclick = () => reportCsv({ photos, requests, an });
+}
+function reportCsv({ photos, requests, an }) {
+  const asc = [...photos].sort((a, b) => a.created_at > b.created_at ? 1 : -1), first = asc[0]?.created_at, last = asc[asc.length - 1]?.created_at;
+  const of = type => an.filter(a => a.type === type), prints = of('print'), pages = prints.reduce((n, a) => n + (+a.meta?.pages || 0), 0);
+  const sessions = new Set(photos.map(p => p.session_id).filter(Boolean)).size, sent = requests.filter(r => r.status === 'sent').length;
+  {
     const rows = [['דוח סיום', EV.title], ['תאריך', fmtDate(EV.event_date)], ['מקום', EV.location || ''], ['לקוח', clientName(EV.client_id)],
       ['תחילת צילומים', first ? hm(first) : ''], ['סוף צילומים', last ? hm(last) : ''], ['תמונות', photos.length], ['קבוצות', sessions], ['הדפסות', prints.length], ['דפים', pages],
       ['QR', of('qr').length], ['AirDrop', of('share').length], ['ביקשו שליחה', requests.length], ['נשלחו', sent], ['צפיות בגלריה', of('gallery_view').length + of('photo_view').length], ['הורדות', of('download').length],
       [], ['שם', 'טלפון', 'תמונות', 'שעה', 'נשלח', 'קישור']].concat(requests.map(r => [r.name, r.phone, r.photo_ids.length, hm(r.created_at), r.status === 'sent' ? 'כן' : 'לא', Core.galleryUrl('?p=' + r.photo_ids.join(','))]));
-    dl(new Blob(['﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }), `דוח-${EV.title.replace(/[^\p{L}\p{N}]+/gu, '-')}.csv`); };
+    dl(new Blob(['﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }), `דוח-${EV.title.replace(/[^\p{L}\p{N}]+/gu, '-')}.csv`); }
+}
+function purgeModal(list) {
+  const u = usage?.ev[EV.id] || {}, n = list.filter(p => p.original_path).length;
+  const b = modal(`<h2>פינוי מקום</h2>
+    <p>ימחקו <b>${n} קבצי מקור</b> (${mb(u.originals || 0)}). התמונות בפריים, הגלריה של האורחים, הדוח ורשימת השליחה נשארים.</p>
+    <div class="alert">אחרי הפינוי אי אפשר לערוך את התמונות או להוריד אותן באיכות המקור. <b>זה לא הפיך.</b> אם אולי תצטרכו אותן, הורידו קודם.</div>
+    <div class="row" style="margin:14px 0"><button id="pzOrig">הורדת המקורות (ZIP)</button></div>
+    <label class="cb" style="margin-bottom:14px"><input type="checkbox" id="pzOk"> הבנתי שהמקורות יימחקו לצמיתות</label>
+    <div class="row"><button class="pri" id="pzGo" disabled>מחיקת המקורות</button><button data-close>ביטול</button></div>`);
+  b.querySelector('#pzOrig').onclick = () => zipAll(list, true);
+  b.querySelector('#pzOk').onchange = e => b.querySelector('#pzGo').disabled = !e.target.checked;
+  b.querySelector('#pzGo').onclick = async () => { closeM(); busy(true, 'מוחק את המקורות…');
+    try { EV = await Api.purgeOriginals(EV, (i, n) => $('#busyT').textContent = `מוחק ${i} מתוך ${n}…`); S = Core.eventSettings(EV); await reload(); busy(false); toast(`פונו ${mb(u.originals || 0)}`); route(); }
+    catch (e) { busy(false); toast('שגיאה: ' + e.message); } };
+}
+async function deleteModal(d) {
+  if (!d) { busy(true, 'טוען…'); try { const [photos, requests, an] = await Promise.all([Api.photos(EV.id), Api.requests(EV.id), Api.analytics(EV.id)]); d = { photos, requests, an }; } catch (e) { busy(false); return toast('שגיאה: ' + e.message); } busy(false); }
+  const pend = d.requests.filter(r => r.status !== 'sent').length;
+  const b = modal(`<h2 class="danger">מחיקת האירוע לצמיתות</h2>
+    <div class="alert crit"><b>הכל נעלם ואי אפשר לשחזר:</b>
+      <ul style="margin:6px 0 0;padding-inline-start:20px;line-height:1.8"><li>${d.photos.length} תמונות, כולל המקורות והגרסאות הערוכות (${usage ? mb(evBytes(EV.id)) : ''})</li>
+      <li>רשימת ${d.requests.length} האנשים שהשאירו פרטים${pend ? `, ו-${pend} מהם עוד לא קיבלו את התמונות` : ''}</li><li>הדוח והנתונים</li>
+      <li>הגלריה וכל הקישורים וה-QR שנשלחו לאורחים יפסיקו לעבוד</li></ul></div>
+    <p style="margin:14px 0 8px"><b>לפני שמוחקים, הורידו את מה שתרצו לשמור:</b></p>
+    <div class="row" style="margin-bottom:14px"><button id="dlZip"${d.photos.length ? '' : ' disabled'}>1. כל התמונות (ZIP)</button><button id="dlOrig"${d.photos.some(p => p.original_path) ? '' : ' disabled'}>2. המקורות (ZIP)</button><button id="dlCsv">3. הדוח ורשימת האנשים (אקסל)</button></div>
+    <p class="small mute" id="dlState" style="margin:0 0 12px"></p>
+    <label class="cb" style="margin-bottom:10px"><input type="checkbox" id="delOk"> הורדתי את מה שצריך, ואני מבין שהכל יימחק לצמיתות</label>
+    <div class="fld">כדי לאשר, הקלידו את שם האירוע: <b style="color:var(--ink)">${esc(EV.title)}</b><input id="delName" autocomplete="off"></div>
+    <div class="row"><button class="pri" id="delGo" style="background:#b3261e;border-color:#b3261e" disabled>מחיקה לצמיתות</button><button data-close>ביטול</button></div>`);
+  const got = new Set(), st = () => b.querySelector('#dlState').textContent = got.size ? 'הורד: ' + [...got].join(', ') : '';
+  const check = () => b.querySelector('#delGo').disabled = !(b.querySelector('#delOk').checked && b.querySelector('#delName').value.trim() === EV.title.trim());
+  b.querySelector('#dlZip').onclick = async () => { if (await zipAll([...d.photos].sort((x, y) => x.created_at > y.created_at ? 1 : -1))) { got.add('תמונות'); st(); } };
+  b.querySelector('#dlOrig').onclick = async () => { if (await zipAll(d.photos, true)) { got.add('מקורות'); st(); } };
+  b.querySelector('#dlCsv').onclick = () => { reportCsv(d); got.add('דוח'); st(); };
+  b.querySelector('#delOk').onchange = check; b.querySelector('#delName').oninput = check;
+  b.querySelector('#delGo').onclick = async () => { closeM(); busy(true, 'מוחק את הקבצים…'); const title = EV.title;
+    try { await Api.deleteEventFull(EV, (i, n) => $('#busyT').textContent = `מוחק קבצים ${i} מתוך ${n}…`); EV = null; await reload(); busy(false); toast(`"${title}" נמחק`); location.hash = 'events'; }
+    catch (e) { busy(false); toast('המחיקה נעצרה: ' + e.message + '. אפשר לנסות שוב.'); } };
 }
 function endEvent() {
   const s = stats[EV.id] || {};

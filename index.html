@@ -309,7 +309,9 @@ async function useEvent(e,quiet){EV=e;S=Core.eventSettings(e);WS=e.workspace_id|
   applyEvent()}
 async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.id);
   if(e.status==='done'||e.status==='archived'){if(!session){EV=null;localStorage.removeItem('booth.event');toast('האירוע הסתיים');showPicker()}return}
-  await useEvent(e,quiet);if(!quiet)toast('העיצוב עודכן')}catch(err){if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
+  await useEvent(e,quiet);if(!quiet)toast('העיצוב עודכן')}catch(err){
+  if(/rows|not found/i.test(err.message)&&navigator.onLine){if(!session){EV=null;localStorage.removeItem('booth.event');toast('האירוע נמחק');showPicker()}return}
+  if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
 function applyEvent(){$('#evTitle').textContent=S.title||EV?.title||'';$('#evSub').textContent=S.sub||'';$('#goAlbum').style.display=S.album?'':'none';
   $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print?'':'none';$('#tLater').style.display=S.later?'':'none';
   Core.loadFont(S.font);buildFilterThumbs()}
