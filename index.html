@@ -307,7 +307,9 @@ async function useEvent(e,quiet){EV=e;S=Core.eventSettings(e);WS=e.workspace_id|
   try{localStorage.setItem('booth.event',JSON.stringify({ev:e,ws:WS}))}catch(err){}
   overlay=null;if(S.frame==='custom'&&S.overlay_path){try{overlay=await Core.loadImg(Api.publicUrl(S.overlay_path))}catch(err){if(!quiet)toast('לא הצלחתי לטעון את קובץ הפריים')}}
   applyEvent()}
-async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.id);await useEvent(e,quiet);if(!quiet)toast('העיצוב עודכן')}catch(err){if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
+async function refreshEvent(quiet){if(!EV)return;try{const e=await Api.event(EV.id);
+  if(e.status==='done'||e.status==='archived'){if(!session){EV=null;localStorage.removeItem('booth.event');toast('האירוע הסתיים');showPicker()}return}
+  await useEvent(e,quiet);if(!quiet)toast('העיצוב עודכן')}catch(err){if(!quiet)toast('אין חיבור, משתמש בעיצוב השמור')}}
 function applyEvent(){$('#evTitle').textContent=S.title||EV?.title||'';$('#evSub').textContent=S.sub||'';$('#goAlbum').style.display=S.album?'':'none';
   $('#mode').style.display=S.burst?'':'none';if(!S.burst)setMode(1);$('#tPrint').style.display=D.print?'':'none';$('#tLater').style.display=S.later?'':'none';
   Core.loadFont(S.font);buildFilterThumbs()}
@@ -466,6 +468,8 @@ $('#testPrint').onclick=async()=>{Object.assign(D,readD());await Core.loadFont(S
 $('#fsBtn').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)Promise.resolve(f.call(d)).catch(()=>{});else toast('באייפד: שיתוף ← הוספה למסך הבית')};
 
 startCam();boot();Api.outbox.flush();
+// בדיקה תקופתית: אירוע שהסתיים / עיצוב שעודכן בממשק הניהול
+setInterval(()=>{if(EV&&!session&&navigator.onLine&&$('#start').classList.contains('on'))refreshEvent(true)},120000);
 }
 </script>
 </body>

@@ -107,6 +107,14 @@ tr.click{cursor:pointer}tr.click:hover td{background:#faf8f5}
 .busy{position:fixed;inset:0;background:#0006;display:none;place-items:center;z-index:40;color:#fff;font-size:18px}
 .busy.on{display:grid}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:12px 22px;border-radius:99px;z-index:50;display:none;max-width:90vw;text-align:center}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.sheet figure{margin:0}.sheet img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;display:block;background:#eee}
+.sheet figcaption{font-size:12px;color:var(--mute);text-align:center}.sheet .hid img{opacity:.35}
+.printhead{display:none}
+@media print{nav.side,.noprint,.toast,.modal,#editor,.head{display:none!important}.app{display:block}main{padding:0;max-width:none}
+  body{background:#fff}.printhead{display:block;margin-bottom:12px}.card,.kpi{border:1px solid #ddd;break-inside:avoid}.kpis{grid-template-columns:repeat(4,1fr)}
+  .sheet{grid-template-columns:repeat(6,1fr)}.report .card{margin-bottom:12px}@page{margin:12mm}}
 .login{min-height:100vh;display:grid;place-items:center;padding:16px}
 .login .card{width:min(420px,100%)}
 @media(max-width:900px){
@@ -273,15 +281,16 @@ async function eventView(main, id, tab) {
   const gUrl = Core.galleryUrl('?e=' + EV.slug);
   main.innerHTML = `<div class="head"><div class="grow"><a href="#events" class="mute small" style="text-decoration:none">→ כל האירועים</a><h1>${esc(EV.title)}</h1>
       <div class="mute">${[fmtDate(EV.event_date), EV.location, clientName(EV.client_id)].filter(Boolean).map(esc).join(' · ')} <span class="pill ${EV.status}">${STATUS[EV.status]}</span></div></div>
-    <div class="row"><button id="evEdit">עריכת פרטים</button><button id="evGal">גלריה ו-QR</button></div></div>
-    <div class="tabs">${[['design', 'עיצוב העמדה'], ['photos', 'תמונות'], ['send', 'שליחה'], ['data', 'נתונים']].map(([k, n]) => `<a href="#ev/${EV.id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'send' && stats[EV.id]?.pending ? ` (${stats[EV.id].pending})` : ''}</a>`).join('')}</div>
+    <div class="row noprint"><button id="evEdit">עריכת פרטים</button><button id="evGal">גלריה ו-QR</button>${EV.status === 'done' || EV.status === 'archived' ? '<button id="evReopen">פתיחה מחדש</button>' : '<button class="pri" id="evEnd">סיום אירוע</button>'}</div></div>
+    <div class="tabs noprint">${[['design', 'עיצוב העמדה'], ['photos', 'תמונות'], ['send', 'שליחה'], ['report', 'דוח סיום']].map(([k, n]) => `<a href="#ev/${EV.id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'send' && stats[EV.id]?.pending ? ` (${stats[EV.id].pending})` : ''}</a>`).join('')}</div>
     <div id="tab"></div>`;
   $('#evEdit').onclick = () => eventForm(EV);
   $('#evGal').onclick = () => galleryModal(gUrl);
+  $('#evEnd') && ($('#evEnd').onclick = endEvent); $('#evReopen') && ($('#evReopen').onclick = reopenEvent);
   const t = $('#tab');
   if (tab === 'photos') return photosTab(t);
   if (tab === 'send') return sendTab(t);
-  if (tab === 'data') return dataTab(t);
+  if (tab === 'report' || tab === 'data') return reportTab(t);
   return designTab(t);
 }
 function galleryModal(url) {
@@ -450,19 +459,60 @@ async function sendTab(t) {
 }
 async function setReq(r, status) { try { await Api.updateRequest(r.id, { status, sent_at: status === 'sent' ? new Date().toISOString() : null }); r.status = status; await reload(); } catch (e) { toast('שגיאה: ' + e.message); } }
 
-/* ---- נתונים ---- */
-async function dataTab(t) {
-  const s = stats[EV.id] || {}; if (!photos.length) { try { photos = await Api.photos(EV.id); } catch (e) { } }
+/* ---- דוח סיום ---- */
+const dur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60), r = m % 60; return h ? `${h} שעות${r ? ` ו-${r} דקות` : ''}` : `${r} דקות`; };
+const hm = d => new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+async function reportTab(t) {
+  t.innerHTML = '<div class="empty">מכין את הדוח…</div>';
+  let an = [];
+  try { [photos, requests, an] = await Promise.all([Api.photos(EV.id), Api.requests(EV.id), Api.analytics(EV.id)]); }
+  catch (e) { t.innerHTML = `<div class="empty">שגיאה: ${esc(e.message)}</div>`; return; }
+  const asc = [...photos].sort((a, b) => a.created_at > b.created_at ? 1 : -1);
+  const first = asc[0]?.created_at, last = asc[asc.length - 1]?.created_at;
+  const sessions = new Set(photos.map(p => p.session_id).filter(Boolean)).size;
+  const of = type => an.filter(a => a.type === type);
+  const prints = of('print'), pages = prints.reduce((n, a) => n + (+a.meta?.pages || 0), 0);
+  const sent = requests.filter(r => r.status === 'sent').length, pend = requests.length - sent;
   const byH = {}; photos.forEach(p => { const h = new Date(p.created_at).getHours(); byH[h] = (byH[h] || 0) + 1; });
-  const hs = Object.keys(byH).map(Number).sort((a, b) => a - b), from = hs[0], to = hs[hs.length - 1], max = Math.max(1, ...Object.values(byH));
-  const hours = hs.length ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : [];
-  t.innerHTML = `<div class="kpis">
-    <div class="kpi"><b>${s.photos || 0}</b><span>תמונות</span></div><div class="kpi"><b>${s.sessions || 0}</b><span>קבוצות שהצטלמו</span></div>
-    <div class="kpi"><b>${s.print_pages || 0}</b><span>דפים הודפסו (${s.prints || 0} הדפסות)</span></div><div class="kpi"><b>${s.qr || 0}</b><span>סריקות QR בעמדה</span></div>
-    <div class="kpi"><b>${s.airdrop || 0}</b><span>שיתופי AirDrop</span></div><div class="kpi"><b>${s.requests || 0}</b><span>ביקשו "שלחו לי אחר כך"</span></div>
-    <div class="kpi"><b>${s.views || 0}</b><span>צפיות בגלריה</span></div><div class="kpi"><b>${s.downloads || 0}</b><span>הורדות מהגלריה</span></div></div>
-    <div class="card"><h2 style="margin:0;font-size:20px">צילומים לפי שעה</h2>${hours.length ? `<div class="bars">${hours.map(h => `<div style="height:${(byH[h] || 0) / max * 100}%"><span>${byH[h] || ''}</span></div>`).join('')}</div><div class="bars-x">${hours.map(h => `<span>${String(h).padStart(2, '0')}:00</span>`).join('')}</div>` : '<p class="mute">עוד אין צילומים.</p>'}</div>`;
+  const hs = Object.keys(byH).map(Number).sort((a, b) => a - b), maxH = Math.max(1, ...Object.values(byH));
+  const hours = hs.length ? Array.from({ length: hs[hs.length - 1] - hs[0] + 1 }, (_, i) => hs[0] + i) : [];
+  const count = (arr, key) => Object.entries(arr.reduce((m, x) => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
+  const filters = count(photos, p => Core.PRESETS[p.filter || 'original']?.name || p.filter);
+  const tpls = Object.entries(prints.reduce((m, a) => { const k = Core.TPLS[a.meta?.tpl]?.name || 'אחר'; m[k] = m[k] || [0, 0]; m[k][0]++; m[k][1] += +a.meta?.pages || 0; return m; }, {}));
+  const sources = count(photos, p => ({ camera: 'מצלמה', album: 'מהאלבום', upload: 'הועלו מהמחשב' }[p.source]));
+  const kpi = (v, l) => `<div class="kpi"><b>${Number(v).toLocaleString('he-IL')}</b><span>${l}</span></div>`;
+  const mini = (title, rows, cols) => `<div class="card"><h3 style="margin:0 0 8px">${title}</h3>${rows.length ? `<table><thead><tr>${cols.map((c, i) => `<th${i ? ' class="n"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="mute">אין נתונים.</p>'}</div>`;
+  t.innerHTML = `<div class="report">
+    <div class="row noprint" style="margin-bottom:16px"><button class="pri" id="rPrint">הדפסה / שמירה כ-PDF</button><button id="rCsv">ייצוא לאקסל</button><button id="rZip"${photos.length ? '' : ' disabled'}>הורדת כל התמונות (ZIP)</button>${EV.status !== 'done' ? '<button id="rEnd">סיום האירוע</button>' : ''}</div>
+    <div class="printhead"><h1>דוח סיום · ${esc(EV.title)}</h1><div class="mute">${[fmtDate(EV.event_date), EV.location, clientName(EV.client_id)].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <p style="font-size:18px;margin:0 0 18px">${first ? `הצילומים התחילו ב-<b>${hm(first)}</b> והסתיימו ב-<b>${hm(last)}</b> (${dur(new Date(last) - new Date(first))}).` : 'עוד אין צילומים באירוע הזה.'}${EV.status === 'done' ? ' האירוע סומן כהסתיים.' : ''}</p>
+    <div class="kpis">${kpi(photos.length, 'תמונות')}${kpi(sessions, 'קבוצות שהצטלמו')}${kpi(pages, `דפים הודפסו (${prints.length} הדפסות)`)}${kpi(of('qr').length, 'סריקות QR בעמדה')}
+      ${kpi(of('share').length, 'שיתופי AirDrop')}${kpi(requests.length, `ביקשו שליחה (${sent} נשלחו, ${pend} ממתינים)`)}${kpi(of('gallery_view').length + of('photo_view').length, 'צפיות בגלריה')}${kpi(of('download').length, 'הורדות מהגלריה')}</div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin:0">צילומים לפי שעה</h3>${hours.length ? `<div class="bars">${hours.map(h => `<div style="height:${(byH[h] || 0) / maxH * 100}%"><span>${byH[h] || ''}</span></div>`).join('')}</div><div class="bars-x">${hours.map(h => `<span>${String(h).padStart(2, '0')}:00</span>`).join('')}</div>` : '<p class="mute">אין צילומים.</p>'}</div>
+    <div class="tri">${mini('פילטרים שנבחרו', filters, ['פילטר', 'תמונות'])}${mini('הדפסות לפי תבנית', tpls.map(([k, v]) => [k, v[0], v[1]]), ['תבנית', 'הדפסות', 'דפים'])}${mini('מקור התמונות', sources, ['מקור', 'תמונות'])}</div>
+    <div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">האנשים שהשאירו פרטים (${requests.length})</h3>${requests.length ? `<table class="stack"><thead><tr><th>שם</th><th>טלפון</th><th class="n">תמונות</th><th>שעה</th><th>מצב</th></tr></thead><tbody>${requests.map(r => `<tr><td data-l="שם"><b>${esc(r.name)}</b></td><td data-l="טלפון" dir="ltr" style="text-align:end">${esc(r.phone)}</td><td class="n" data-l="תמונות">${r.photo_ids.length}</td><td data-l="שעה">${hm(r.created_at)}</td><td data-l="מצב"><span class="pill ${r.status === 'sent' ? 'done' : 'live'}">${r.status === 'sent' ? 'נשלח' : 'ממתין'}</span></td></tr>`).join('')}</tbody></table>` : '<p class="mute">אף אחד לא השאיר פרטים.</p>'}</div>
+    <div class="card"><h3 style="margin:0 0 8px">כל התמונות (${photos.length})</h3>${photos.length ? `<div class="sheet">${asc.map((p, i) => `<figure${p.hidden ? ' class="hid"' : ''}><img loading="lazy" src="${esc(imgUrl(p))}" alt=""><figcaption>${i + 1} · ${hm(p.created_at)}${p.hidden ? ' · מוסתרת' : ''}</figcaption></figure>`).join('')}</div>` : '<p class="mute">אין תמונות.</p>'}</div>
+  </div>`;
+  $('#rPrint').onclick = async () => { busy(true, 'טוען את כל התמונות להדפסה…'); const ims = $$('.sheet img'); ims.forEach(i => i.loading = 'eager');
+    await Promise.all(ims.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 15000); }))); busy(false); window.print(); };
+  $('#rZip') && ($('#rZip').onclick = () => zipAll(asc));
+  $('#rEnd') && ($('#rEnd').onclick = () => endEvent());
+  $('#rCsv').onclick = () => {
+    const rows = [['דוח סיום', EV.title], ['תאריך', fmtDate(EV.event_date)], ['מקום', EV.location || ''], ['לקוח', clientName(EV.client_id)],
+      ['תחילת צילומים', first ? hm(first) : ''], ['סוף צילומים', last ? hm(last) : ''], ['תמונות', photos.length], ['קבוצות', sessions], ['הדפסות', prints.length], ['דפים', pages],
+      ['QR', of('qr').length], ['AirDrop', of('share').length], ['ביקשו שליחה', requests.length], ['נשלחו', sent], ['צפיות בגלריה', of('gallery_view').length + of('photo_view').length], ['הורדות', of('download').length],
+      [], ['שם', 'טלפון', 'תמונות', 'שעה', 'נשלח', 'קישור']].concat(requests.map(r => [r.name, r.phone, r.photo_ids.length, hm(r.created_at), r.status === 'sent' ? 'כן' : 'לא', Core.galleryUrl('?p=' + r.photo_ids.join(','))]));
+    dl(new Blob(['﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }), `דוח-${EV.title.replace(/[^\p{L}\p{N}]+/gu, '-')}.csv`); };
 }
+function endEvent() {
+  const s = stats[EV.id] || {};
+  const b = modal(`<h2>סיום האירוע</h2><p>${esc(EV.title)} יסומן כ"הסתיים":</p>
+    <ul style="margin:0 0 14px;padding-inline-start:20px;line-height:1.8"><li>העמדה תפסיק להציג אותו, והאייפד יחזור למסך בחירת אירוע.</li><li>הגלריה של האורחים נשארת פתוחה.</li><li>תמונות שעוד ממתינות באייפד ימשיכו לעלות ויופיעו בדוח.</li><li>אפשר לפתוח אותו מחדש בכל רגע.</li></ul>
+    ${s.pending ? `<p class="mute">שימו לב: ${s.pending} אורחים עוד מחכים לתמונות בוואטסאפ (לשונית "שליחה").</p>` : ''}
+    <div class="row"><button class="pri" id="endOk">סיום והצגת הדוח</button><button data-close>ביטול</button></div>`);
+  b.querySelector('#endOk').onclick = async () => { try { EV = await Api.saveEvent({ id: EV.id, status: 'done' }); await reload(); closeM(); toast('האירוע הסתיים'); location.hash = `ev/${EV.id}/report`; route(); } catch (e) { toast('שגיאה: ' + e.message); } };
+}
+async function reopenEvent() { try { EV = await Api.saveEvent({ id: EV.id, status: 'live' }); await reload(); toast('האירוע נפתח מחדש'); route(); } catch (e) { toast('שגיאה: ' + e.message); } }
 
 /* ================= לקוחות ================= */
 let cq = '';
