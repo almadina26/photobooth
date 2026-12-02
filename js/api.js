@@ -52,7 +52,7 @@ A.originalUrl = async path => ok(await sb.storage.from('originals').createSigned
 A.photos = async eventId => ok(await sb.from('photos').select('*').eq('event_id', eventId).order('created_at', { ascending: false }));
 A.updatePhoto = async (id, patch) => ok(await sb.from('photos').update(patch).eq('id', id).select().single());
 A.deletePhoto = async p => {
-  const pub = [p.framed_path, p.edited_path].filter(Boolean); if (pub.length) await sb.storage.from('photos').remove(pub);
+  const pub = [p.framed_path, p.edited_path, p.framed_path && p.framed_path.replace(/framed\.jpg$/, 'screen.jpg')].filter(Boolean); if (pub.length) await sb.storage.from('photos').remove(pub);
   if (p.original_path) await sb.storage.from('originals').remove([p.original_path]);
   ok(await sb.from('photos').delete().eq('id', p.id));
 };
@@ -142,7 +142,7 @@ OB.del = async (id, ts) => { const d = await idb();
   await new Promise(res => { const t = d.transaction('items', 'readwrite'), s = t.objectStore('items'), g = s.get(id);
     g.onsuccess = () => { if (g.result && g.result.ts === ts) s.delete(id); }; t.oncomplete = res; t.onerror = res; }); };
 OB.emit = () => OB.listeners.forEach(f => f(OB));
-OB.addPhoto = (ws, ev, photo, original, framed) => OB.put({ id: 'p:' + photo.id, kind: 'photo', ws, ev, photo, original, framed });
+OB.addPhoto = (ws, ev, photo, original, framed, screen) => OB.put({ id: 'p:' + photo.id, kind: 'photo', ws, ev, photo, original, framed, screen: screen || null });
 OB.addRequest = row => OB.put({ id: 'r:' + row.id, kind: 'request', row });
 OB.addPrintJob = row => OB.put({ id: 'j:' + row.id, kind: 'print_job', row });
 OB.addLog = (ws, ev, type, meta = {}, photoId = null) => OB.put({ id: 'l:' + Core.uuid(), kind: 'log', row: { workspace_id: ws, event_id: ev, type, meta, photo_id: photoId } });
@@ -151,6 +151,7 @@ async function send(it) {
     const base = `${it.ws}/${it.ev}/${it.photo.id}`, orig = base + '/original.jpg', fr = base + '/framed.jpg';
     ok(await sb.storage.from('originals').upload(orig, it.original, { upsert: true, contentType: 'image/jpeg' }));
     ok(await sb.storage.from('photos').upload(fr, it.framed, { upsert: true, contentType: 'image/jpeg' }));
+    if (it.screen) ok(await sb.storage.from('photos').upload(base + '/screen.jpg', it.screen, { upsert: true, contentType: 'image/jpeg' }));
     ok(await sb.from('photos').upsert({ ...it.photo, workspace_id: it.ws, event_id: it.ev, original_path: orig, framed_path: fr }));
     OB.uploaded.add(it.photo.id);
   } else if (it.kind === 'request') ok(await sb.from('share_requests').upsert(it.row));

@@ -29,6 +29,18 @@ C.TPLS = { single: { name: 'תמונה אחת', n: 1 }, double: { name: 'שתי�
 C.EVENT_DEFAULTS = { title: '', sub: '', font: 'Suez One', fc: '#ffffff', ink: '#1d1d1f', frame: 'classic', overlay_path: null,
   filters: ['original', 'golden', 'natural', 'cinematic', 'bw', 'vintage'], tpls: ['single', 'double', 'strip', 'grid'],
   timer: 3, gap: 2, burst: true, album: true, later: true };
+// מראה לפי יעד: הדפסה / גלריה ושיתוף / מסך. split=false → אותו מראה לכולם
+C.OUTS = { print: 'הדפסה', gallery: 'גלריה ושיתוף', screen: 'מסך באירוע' };
+C.LOOK_KEYS = ['frame', 'fc', 'ink', 'overlay_path', 'fx'];
+C.baseLook = s => ({ frame: s.frame, fc: s.fc, ink: s.ink, overlay_path: s.overlay_path || null, fx: s.fx || 'guest' });
+C.look = (s, out) => ({ ...s, ...C.baseLook(s), ...(s.split && s.looks && s.looks[out] ? s.looks[out] : {}) });
+C.sameLook = (a, b) => C.LOOK_KEYS.every(k => (a[k] || null) === (b[k] || null) || (k === 'overlay_path' && a.frame !== 'custom' && b.frame !== 'custom'));
+C.fxFor = (ls, guestFilter) => ls.fx && ls.fx !== 'guest' ? ls.fx : (guestFilter || 'original');
+C.applyLook = (raw, ls, guestFilter) => { const f = C.fxFor(ls, guestFilter); return f && f !== 'original' ? C.applyFx(raw, C.presetAdj(f)) : raw; };
+// האם צריך קובץ נפרד למסך (screen.jpg) כי המראה שלו שונה מהגלריה
+C.screenVariant = s => !!s.split && !C.sameLook(C.look(s, 'screen'), C.look(s, 'gallery'));
+C.guestPicks = s => Object.keys(C.OUTS).some(o => C.look(s, o).fx === 'guest');
+C.withVariant = s => ({ ...s, screen: { ...(s.screen || {}), variant: C.screenVariant(s) } });
 C.eventSettings = ev => ({ ...C.EVENT_DEFAULTS, title: ev?.title || '', sub: ev?.event_date ? C.fmtDate(ev.event_date) : '', ...(ev?.settings || {}) });
 
 /* ---------- מנוע עריכה ---------- */
