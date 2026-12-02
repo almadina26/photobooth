@@ -61,6 +61,25 @@ A.requests = async eventId => ok(await sb.from('share_requests').select('*').eq(
 A.updateRequest = async (id, patch) => ok(await sb.from('share_requests').update(patch).eq('id', id));
 
 /* ---------- סטטיסטיקות ---------- */
+/* ---------- אחסון ---------- */
+A.storageUsage = async () => ok(await sb.rpc('storage_usage', { p_ws: await A.ensureWs() }));
+A.eventObjects = async (eventId, bucket = null) => ok(await sb.rpc('event_objects', { p_event: eventId, p_bucket: bucket }));
+A.removeObjects = async (bucket, names, onProgress) => {
+  for (let i = 0; i < names.length; i += 100) { ok(await sb.storage.from(bucket).remove(names.slice(i, i + 100))); onProgress && onProgress(Math.min(i + 100, names.length), names.length); }
+};
+// פינוי מקום: מוחק את קבצי המקור של אירוע, משאיר את התמונות בפריים
+A.purgeOriginals = async (ev, onProgress) => {
+  const objs = await A.eventObjects(ev.id, 'originals');
+  await A.removeObjects('originals', objs.map(o => o.name), onProgress);
+  ok(await sb.from('photos').update({ original_path: null }).eq('event_id', ev.id));
+  return A.saveEvent({ id: ev.id, settings: { ...(ev.settings || {}), originals_purged: true } });
+};
+// מחיקה מלאה: כל הקבצים, ואז האירוע (התמונות, הבקשות והנתונים נמחקים איתו)
+A.deleteEventFull = async (ev, onProgress) => {
+  const objs = await A.eventObjects(ev.id);
+  for (const b of ['originals', 'photos']) await A.removeObjects(b, objs.filter(o => o.bucket === b).map(o => o.name), onProgress);
+  await A.deleteEvent(ev.id);
+};
 A.analytics = async eventId => ok(await sb.from('analytics_events').select('type,meta,photo_id,created_at').eq('event_id', eventId).order('created_at', { ascending: true }));
 A.stats = async () => ok(await sb.rpc('event_stats', { p_ws: await A.ensureWs() }));
 A.log = async (eventId, type, meta = {}, photoId = null) => ok(await sb.from('analytics_events').insert({ workspace_id: await A.ensureWs(), event_id: eventId, type, meta, photo_id: photoId }));
@@ -109,7 +128,11 @@ OB.flush = async () => {
     let items = await OB.all(); OB.pending = items.length; OB.emit();
     if (!items.length) { backoff = 2000; return; }
     if (!sb || !navigator.onLine || !(await A.session())) throw new Error(navigator.onLine ? 'not signed in' : 'offline');
-    for (const it of items) { await send(it); await OB.del(it.id, it.ts); OB.pending--; OB.emit(); }
+    for (const it of items) {
+      try { await send(it); }
+      catch (e) { // אירוע שנמחק בינתיים: אין לאן להעלות, משליכים כדי לא לתקוע את התור
+        if (!/foreign key|violates|not present in table/i.test(e.message)) throw e; }
+      await OB.del(it.id, it.ts); OB.pending--; OB.emit(); }
     OB.lastError = ''; backoff = 2000;
   } catch (e) { OB.lastError = e.message; backoff = Math.min(backoff * 2, 60000); clearTimeout(timer); timer = setTimeout(OB.flush, backoff); }
   finally { OB.busy = false; OB.pending = (await OB.all()).length; OB.emit(); }
