@@ -125,3 +125,12 @@ language sql stable security definer set search_path = public as $$
   from public.events e where e.slug = p_slug and e.status <> 'archived';
 $$;
 grant execute on function public.public_event(text) to anon, authenticated;
+
+-- פונקציות השרת (members, guest-upload) רצות כ-service_role; בפרויקט שבו
+-- "Grant API access to new tables" כבוי צריך לתת לו גישה במפורש.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
