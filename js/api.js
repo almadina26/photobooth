@@ -61,6 +61,7 @@ A.requests = async eventId => ok(await sb.from('share_requests').select('*').eq(
 A.updateRequest = async (id, patch) => ok(await sb.from('share_requests').update(patch).eq('id', id));
 
 /* ---------- סטטיסטיקות ---------- */
+A.analytics = async eventId => ok(await sb.from('analytics_events').select('type,meta,photo_id,created_at').eq('event_id', eventId).order('created_at', { ascending: true }));
 A.stats = async () => ok(await sb.rpc('event_stats', { p_ws: await A.ensureWs() }));
 A.log = async (eventId, type, meta = {}, photoId = null) => ok(await sb.from('analytics_events').insert({ workspace_id: await A.ensureWs(), event_id: eventId, type, meta, photo_id: photoId }));
 
