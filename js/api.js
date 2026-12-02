@@ -16,6 +16,15 @@ A.signIn = async (email, password) => ok(await sb.auth.signInWithPassword({ emai
 A.signUp = async (email, password) => ok(await sb.auth.signUp({ email, password }));
 A.signOut = async () => { await sb.auth.signOut(); A.ws = null; };
 A.ws = null;
+// התפקיד שלי בסטודיו (owner/admin/editor/operator/viewer)
+A.me = async () => { const s = await A.session(); if (!s) return null; await A.ensureWs();
+  return ok(await sb.from('workspace_members').select('workspace_id,role,active,display_name').eq('user_id', s.user.id).eq('workspace_id', A.ws).maybeSingle()); };
+// ניהול עובדים דרך פונקציית השרת members
+A.members = async (action, payload = {}) => {
+  const { data, error } = await sb.functions.invoke('members', { body: { action, workspace_id: await A.ensureWs(), ...payload } });
+  if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch (e) { } throw new Error(msg); }
+  if (data?.error) throw new Error(data.error); return data;
+};
 A.ensureWs = async () => A.ws || (A.ws = ok(await sb.rpc('ensure_workspace', {})));
 
 /* ---------- לקוחות ---------- */
@@ -55,6 +64,20 @@ A.saveEdit = async (p, blob, settings) => {
 };
 A.resetEdit = async p => { const old = p.edited_path; const row = await A.updatePhoto(p.id, { edited_path: null, edit_settings: null });
   if (old) sb.storage.from('photos').remove([old]); return row; };
+
+A.photosByIds = async ids => ids.length ? ok(await sb.from('photos').select('*').in('id', ids)) : [];
+
+/* ---------- תור הדפסה ---------- */
+A.printJobs = async (eventId, status) => { let q = sb.from('print_jobs').select('*').eq('event_id', eventId); if (status) q = q.eq('status', status); return ok(await q.order('created_at', { ascending: true })); };
+A.updatePrintJob = async (id, patch) => ok(await sb.from('print_jobs').update(patch).eq('id', id));
+
+/* ---------- העלאת אורחים (בלי התחברות) ---------- */
+A.publicEvent = async slug => ok(await sb.rpc('public_event', { p_slug: slug }));
+A.guestUpload = async (slug, blob, name, w, h) => {
+  const fd = new FormData(); fd.append('slug', slug); fd.append('name', name || ''); fd.append('w', w || ''); fd.append('h', h || ''); fd.append('file', blob, 'photo.jpg');
+  const r = await fetch(cfg.SUPABASE_URL + '/functions/v1/guest-upload', { method: 'POST', headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY }, body: fd });
+  let j = {}; try { j = await r.json(); } catch (e) { } if (!r.ok || j.error) throw new Error(j.error || ('שגיאה ' + r.status)); return j;
+};
 
 /* ---------- בקשות שליחה ---------- */
 A.requests = async eventId => ok(await sb.from('share_requests').select('*').eq('event_id', eventId).order('created_at', { ascending: false }));
@@ -121,6 +144,7 @@ OB.del = async (id, ts) => { const d = await idb();
 OB.emit = () => OB.listeners.forEach(f => f(OB));
 OB.addPhoto = (ws, ev, photo, original, framed) => OB.put({ id: 'p:' + photo.id, kind: 'photo', ws, ev, photo, original, framed });
 OB.addRequest = row => OB.put({ id: 'r:' + row.id, kind: 'request', row });
+OB.addPrintJob = row => OB.put({ id: 'j:' + row.id, kind: 'print_job', row });
 OB.addLog = (ws, ev, type, meta = {}, photoId = null) => OB.put({ id: 'l:' + Core.uuid(), kind: 'log', row: { workspace_id: ws, event_id: ev, type, meta, photo_id: photoId } });
 async function send(it) {
   if (it.kind === 'photo') {
@@ -131,6 +155,7 @@ async function send(it) {
     OB.uploaded.add(it.photo.id);
   } else if (it.kind === 'request') ok(await sb.from('share_requests').upsert(it.row));
   else if (it.kind === 'log') ok(await sb.from('analytics_events').insert(it.row));
+  else if (it.kind === 'print_job') ok(await sb.from('print_jobs').upsert(it.row));
 }
 let timer = null, backoff = 2000;
 OB.kick = () => { clearTimeout(timer); timer = setTimeout(OB.flush, 50); };
